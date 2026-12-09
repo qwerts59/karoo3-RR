@@ -35,7 +35,7 @@
     <string name="page_distance">Distance</string>
     <string name="page_ascent">Ascent</string>
     <string name="page_temp">Temp</string>
-    <string name="page_power_sub">NP %1$s · avg %2$s</string>
+    <string name="page_power_sub">NP %1$s\navg %2$s</string>
     <string name="page_badge">Z%1$d · %2$d %% FTP</string>
     <string name="page_cad_avg">avg %1$s</string>
     <string name="page_headwind">headwind %1$d</string>

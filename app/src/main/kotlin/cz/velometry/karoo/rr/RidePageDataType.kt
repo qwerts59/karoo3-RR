@@ -6,6 +6,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
 import android.util.Log
 import android.util.TypedValue
 import android.view.View
@@ -131,34 +134,27 @@ class RidePageDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
 
         fun render(sn: Snap): RemoteViews {
             val v = RemoteViews(ctx.packageName, R.layout.ride_page)
-            v.setViewPadding(R.id.rp_root, px(8f), px(8f), px(8f), px(8f))
+            v.setViewPadding(R.id.rp_root, px(6f), px(6f), px(6f), px(6f))
             for (id in intArrayOf(R.id.rp_speed_tile, R.id.rp_power_tile, R.id.rp_hr_tile, R.id.rp_cad_tile, R.id.rp_grade_tile,
                 R.id.rp_wind_tile, R.id.rp_dist_tile, R.id.rp_asc_tile, R.id.rp_temp_tile)) {
                 v.setInt(id, "setBackgroundResource", tileRes)
-                v.setViewPadding(id, px(14f), px(10f), px(14f), px(10f))
+                v.setViewPadding(id, px(10f), px(6f), px(10f), px(6f))
             }
-            // popisky
-            lab(v, R.id.rp_speed_label, R.string.compact_speed)
-            lab(v, R.id.rp_speed_avg_label, R.string.page_avg)
-            lab(v, R.id.rp_power_label, R.string.compact_power)
-            lab(v, R.id.rp_hr_label, R.string.compact_hr)
-            lab(v, R.id.rp_cad_label, R.string.compact_cadence)
-            lab(v, R.id.rp_grade_label, R.string.compact_grade)
-            lab(v, R.id.rp_wind_label, R.string.page_wind)
-            lab(v, R.id.rp_dist_label, R.string.page_distance)
-            lab(v, R.id.rp_asc_label, R.string.page_ascent)
-            lab(v, R.id.rp_temp_label, R.string.page_temp)
-            // rychlost
-            t(v, R.id.rp_speed, sn.speed, ink, 80f)
-            t(v, R.id.rp_speed_unit, "km/h", mute, 30f)
-            t(v, R.id.rp_speed_avg, sn.avgSpeed, mute, 52f)
+            // piktogramy místo popisků (popisky braly výšku číslům – přání vlastníka)
+            for (id in intArrayOf(R.id.rp_speed_icon, R.id.rp_power_icon, R.id.rp_hr_icon, R.id.rp_cad_icon, R.id.rp_grade_icon,
+                R.id.rp_dist_icon, R.id.rp_asc_icon, R.id.rp_temp_icon)) {
+                v.setInt(id, "setColorFilter", mute)
+            }
+            // čísla: velikost volí autoSize v rozvržení (co největší), desetinná část menší
+            num(v, R.id.rp_speed, sn.speed, ink)
+            t(v, R.id.rp_speed_avg_label, ctx.getString(R.string.page_avg), mute, 19f)
+            num(v, R.id.rp_speed_avg, sn.avgSpeed, mute)
             // výkon
             val pz = sn.pZone
-            t(v, R.id.rp_power, sn.power, pz?.let { RideColors.power(it, light) } ?: ink, 76f)
-            t(v, R.id.rp_power_unit, "W", mute, 30f)
+            num(v, R.id.rp_power, sn.power, pz?.let { RideColors.power(it, light) } ?: ink)
             t(v, R.id.rp_power_sub, sn.powerSub, mute, 21f)
             if (pz != null) {
-                t(v, R.id.rp_power_badge, sn.ftpPct?.let { ctx.getString(R.string.page_badge, pz + 1, it) } ?: "Z${pz + 1}", 0xFF111318.toInt(), 19f)
+                t(v, R.id.rp_power_badge, sn.ftpPct?.let { ctx.getString(R.string.page_badge, pz + 1, it) } ?: "Z${pz + 1}", 0xFF111318.toInt(), 21f)
                 v.setInt(R.id.rp_power_badge, "setBackgroundColor", RideColors.powerFill(pz))
                 v.setViewPadding(R.id.rp_power_badge, px(8f), px(2f), px(8f), px(2f))
                 v.setViewVisibility(R.id.rp_power_badge, View.VISIBLE)
@@ -167,44 +163,40 @@ class RidePageDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
             }
             val nP = if (sn.pZones > 0) sn.pZones else 7
             v.setImageViewBitmap(R.id.rp_power_bar, zoneBar(nP, pz) { RideColors.powerFill(it) })
-            val zl = intArrayOf(R.id.rp_pz1, R.id.rp_pz2, R.id.rp_pz3, R.id.rp_pz4, R.id.rp_pz5, R.id.rp_pz6, R.id.rp_pz7)
-            zl.forEachIndexed { i, id ->
-                if (i < nP) {
-                    v.setViewVisibility(id, View.VISIBLE)
-                    t(v, id, "Z${i + 1}", if (i == pz) RideColors.power(i, light) else mute, 17f)
-                } else {
-                    v.setViewVisibility(id, View.GONE)
-                }
-            }
             // tep
             val hz = sn.hZone
             val hColor = hz?.let { RideColors.hr(it, sn.hZones, light) } ?: ink
-            t(v, R.id.rp_hr, sn.hr, hColor, 60f)
-            t(v, R.id.rp_hr_unit, "bpm", mute, 24f)
-            t(v, R.id.rp_hr_zone, hz?.let { "Z${it + 1}" } ?: "", hColor, 21f)
+            num(v, R.id.rp_hr, sn.hr, hColor)
+            t(v, R.id.rp_hr_zone, hz?.let { "Z${it + 1}" } ?: "", hColor, 24f)
             val nH = if (sn.hZones > 0) sn.hZones else 5
             v.setImageViewBitmap(R.id.rp_hr_bar, zoneBar(nH, hz) { RideColors.hrFill(it, nH) })
             // kadence
-            t(v, R.id.rp_cad, sn.cad, ink, 60f)
-            t(v, R.id.rp_cad_unit, "rpm", mute, 24f)
+            num(v, R.id.rp_cad, sn.cad, ink)
             t(v, R.id.rp_cad_avg, sn.cadAvg, mute, 21f)
             // sklon
             val g = sn.gradeV
-            t(v, R.id.rp_grade, sn.grade, g?.let { RideColors.grade(it, light) } ?: ink, 60f)
-            t(v, R.id.rp_grade_unit, "%", mute, 26f)
+            num(v, R.id.rp_grade, sn.grade, g?.let { RideColors.grade(it, light) } ?: ink)
             v.setViewVisibility(R.id.rp_grade_hint, if (sn.climb == null) View.GONE else View.VISIBLE)
-            sn.climb?.let { t(v, R.id.rp_grade_hint, it, mute, 21f) }
+            sn.climb?.let { t(v, R.id.rp_grade_hint, it, mute, 19f) }
             v.setImageViewBitmap(R.id.rp_grade_wedge, wedge(g))
             // vítr
             v.setImageViewBitmap(R.id.rp_compass, compass(sn.windRel))
-            t(v, R.id.rp_wind, sn.windSpeed, ink, 40f)
-            t(v, R.id.rp_wind_unit, "km/h", mute, 20f)
+            num(v, R.id.rp_wind, sn.windSpeed, ink)
             t(v, R.id.rp_wind_rel, sn.windText, if (sn.windKind == null) mute else windC, 19f)
             // spodní řádek
-            t(v, R.id.rp_dist, sn.dist, ink, 42f); t(v, R.id.rp_dist_unit, "km", mute, 20f)
-            t(v, R.id.rp_asc, sn.asc, ink, 42f); t(v, R.id.rp_asc_unit, "m", mute, 20f)
-            t(v, R.id.rp_temp, sn.temp, ink, 42f); t(v, R.id.rp_temp_unit, "°C", mute, 20f)
+            num(v, R.id.rp_dist, sn.dist, ink)
+            num(v, R.id.rp_asc, sn.asc, ink)
+            num(v, R.id.rp_temp, sn.temp, ink)
             return v
+        }
+
+        /** Číslo bez nastavení velikosti (autoSize); desetinná část menší, ať celé číslo může být větší. */
+        private fun num(v: RemoteViews, id: Int, value: String, color: Int) {
+            val i = value.indexOf('.')
+            v.setTextViewText(id, if (i < 0) value else SpannableString(value).apply {
+                setSpan(RelativeSizeSpan(0.6f), i, value.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            })
+            v.setTextColor(id, color)
         }
 
         /** Pruh zón: aktivní zóna plnou barvou, ostatní tlumeně (jako návrh). */
@@ -279,8 +271,6 @@ class RidePageDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
             }
             return bmp
         }
-
-        private fun lab(v: RemoteViews, id: Int, res: Int) = t(v, id, ctx.getString(res), mute, 19f)
 
         private fun t(v: RemoteViews, id: Int, value: String, color: Int, sizePx: Float) {
             v.setTextViewText(id, value)

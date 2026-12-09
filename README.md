@@ -43,6 +43,8 @@ Polar H10 ──BLE (služba Heart Rate 0x180D, RR v 1/1024 s)──▶ rozší�
 - Pole pod mapu má dvě rozvržení: na stránce Map (Karoo 3 dá poli ~čtvrtinu displeje) **nízké** – pět hodnot v řádku (rychlost v celých km/h, desetinná část sklonu menší)
   jako vestavěná pole Karoo, čísla co největší (autoSize – největší písmo, které se do dlaždice vejde), pod nimi
   nízký profil s čárkami po km (bez navigace skrytý, čísla pak dostanou celou výšku); od ~300 px výšky **vysoké** podle návrhu.
+- **Od 0.5.0 bez popisků:** hlavní stránka i nízké pole pod mapu mají místo popisků piktogramy vlevo a čísla co
+  největší (autoSize), desetinná část menším písmem; jednotky vypuštěné (význam nese piktogram).
 - **Texty na Karoo jsou anglicky** (od 0.3.0, desetinná tečka); dokumentace a komentáře zůstávají česky.
 
 ### Proč developer pole v `record`, a ne zpráva `hrv`

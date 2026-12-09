@@ -167,6 +167,10 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
                 text(v, id, null, mute, labelSize)
             }
             text(v, R.id.cf_climb, null, mute, if (tall) 17f else 14f)
+            // nízká varianta: piktogramy místo popisků (popisky braly výšku číslům – přání vlastníka)
+            if (!tall) for (id in intArrayOf(R.id.speed_icon, R.id.power_icon, R.id.hr_icon, R.id.cad_icon, R.id.grade_icon)) {
+                v.setInt(id, "setColorFilter", mute)
+            }
             // velké hodnoty
             text(v, R.id.speed_value, sn.speed, ink, bigSize)
             val pz = sn.powerZone
