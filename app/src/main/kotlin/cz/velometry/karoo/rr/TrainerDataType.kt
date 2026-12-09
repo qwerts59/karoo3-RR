@@ -35,13 +35,14 @@ class TrainerDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
         emitter.onNext(UpdateGraphicConfig(showHeader = false))
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val track = WorkoutTrack()
+        if (!config.preview) RrExtension.instance?.strap?.acquire("trainer-page")
         val live = if (config.preview) sample(track) else RideLive().also { l ->
             RrExtension.instance?.karooSystem?.let {
                 l.subscribe(scope, it, full = false)
                 l.subscribeWorkout(scope, it)
             }
         }
-        val r = Renderer(context, config)
+        val r = Renderer(context, config, config.preview)
         scope.launch {
             var last: List<Any?>? = null
             while (isActive) {
@@ -59,7 +60,10 @@ class TrainerDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
                 delay(1000)
             }
         }
-        emitter.setCancellable { scope.cancel() }
+        emitter.setCancellable {
+            scope.cancel()
+            if (!config.preview) RrExtension.instance?.strap?.release("trainer-page")
+        }
     }
 
     /** Náhled v nastavení stránky: ukázkový trénink (FTP 280) – rozcvičení, 3 × 4 min / 2 min, vyjetí; právě 4. krok. */
@@ -84,7 +88,7 @@ class TrainerDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
         }
     }
 
-    private class Renderer(private val c: Context, config: ViewConfig) {
+    private class Renderer(private val c: Context, config: ViewConfig, private val preview: Boolean) {
         private val st = PageStyle(c, config)
         // výšky řádků v poměru návrhu (Trainer.dc.html): 220/236/140/84
         private fun row(w: Int) = st.rowPx(w, 680, 4)
@@ -93,7 +97,7 @@ class TrainerDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
             l.power?.roundToInt(), l.np?.roundToInt(), l.avgPower?.roundToInt(), l.ftp, l.weight, l.powerZones, l.hrZones,
             l.hr?.roundToInt(), l.cadence?.roundToInt(), l.avgCadence?.roundToInt(), l.elapsed?.let { (it / 1000).toLong() },
             l.workoutStep, l.workoutSteps, l.stepRemain?.let { (it / 1000).toLong() }, l.workoutRemain?.let { (it / 1000).toLong() },
-            l.targetW, l.targetMinW, l.targetMaxW, l.targetCadence, view,
+            l.targetW, l.targetMinW, l.targetMaxW, l.targetCadence, view, dfa(preview),
         )
 
         fun render(l: RideLive, view: WorkoutTrack.View?): RemoteViews {
@@ -105,8 +109,8 @@ class TrainerDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
             st.power(v, PageStyle.PowerIds(R.id.rt_power_tile, R.id.rt_power_icon, R.id.rt_power, R.id.rt_power_badge,
                 R.id.rt_power_wkg, R.id.rt_power_np, R.id.rt_power_avg, R.id.rt_power_bar), l, row(220) - p6 - 14 * d)
             interval(v, l, view)
-            st.hr(v, R.id.rt_hr_tile, R.id.rt_hr_icon, R.id.rt_hr, R.id.rt_hr_zone, R.id.rt_hr_bar, R.id.rt_hr_body, l,
-                row(140) - p6 - 14 * d - st.px(22f))
+            st.hr(v, R.id.rt_hr_tile, R.id.rt_hr_icon, R.id.rt_hr, R.id.rt_hr_zone, R.id.rt_hr_a1, R.id.rt_hr_bar, R.id.rt_hr_body, l,
+                row(140) - p6 - 14 * d - st.px(22f), dfa(preview))
             st.cadence(v, R.id.rt_cad_tile, R.id.rt_cad_icon, R.id.rt_cad, R.id.rt_cad_avg, l, row(140) - 2 * p6 - 28 * st.s)
 
             val bottomPx = row(84) - st.px(10f) - st.px(20f)
@@ -144,13 +148,13 @@ class TrainerDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
                 st.t(v, R.id.rt_target_label, c.getString(R.string.trainer_target), st.mute, 18f)
                 val mid = tw ?: if (lo != null && hi != null) (lo + hi) / 2 else null
                 val z = mid?.let { RideColors.zoneIndex(it, l.powerZones) }
-                st.t(v, R.id.rt_target, power ?: cad.toString(), z?.let { RideColors.power(it, st.light) } ?: st.ink, 50f)
+                st.t(v, R.id.rt_target, power ?: cad.toString(), z?.let { RideColors.power(it, st.light) } ?: st.ink, 40f)
                 val sub = when {
                     power != null && cad != null -> "W · $cad rpm"
                     power != null -> "W"
                     else -> "rpm"
                 }
-                st.t(v, R.id.rt_target_sub, sub, st.mute, 18f)
+                st.t(v, R.id.rt_target_sub, sub, st.mute, 16f)
             } else {
                 v.setViewVisibility(R.id.rt_target_col, View.GONE)
             }

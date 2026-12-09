@@ -53,6 +53,9 @@ Polar H10 ──BLE (služba Heart Rate 0x180D, RR v 1/1024 s)──▶ rozší�
   kadencí, zbytek stoupání nad sklonem; kompas větru s tlustou šipkou barvou účinku (proti červeně, v zádech zeleně,
   z boku žlutě). Dlouhé hodnoty bez desetin (≥ 100 km, sklon ≤ −10 %, stoupání nad 10 km). Pole pod mapu: řádek
   rychlost / výkon / tep / kadence s piktogramy nahoře, pod ním sklon vedle profilu.
+- **Od 0.6.1 živé DFA α1 v dlaždici tepu** na hlavní i trenažérové stránce (vpravo nahoře, barva pásma: ≥ 0,75 zelená,
+  0,5–0,75 žlutá, pod 0,5 červená; bez platné hodnoty „–“) – stejná hodnota jako pole „DFA α1“; stránka drží spojení
+  s pásem sama. Sloupec u výkonu menším písmem (na Karoo se 4 řádky nevešly), klín sklonu se v rovině nekreslí.
 - **Datové pole „Velometry trainer page“** (od 0.6.0, grafické, přes celou stránku): výkon 3 s se stejným sloupcem jako
   hlavní stránka; **interval tréninku** – číslo kroku („interval 4/8“), čas do konce kroku, cíl (výkon v barvě zóny,
   kadence), **náhled tréninku** a ukazatel výkonu vůči pásmu cíle; tep, kadence, čas jízdy a čas do konce tréninku.

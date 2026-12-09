@@ -62,5 +62,8 @@ object RideColors {
     fun windTail(light: Boolean) = pick(if (light) LIGHT else DARK, 1)
     fun windCross(light: Boolean) = pick(if (light) LIGHT else DARK, 2)
 
+    /** DFA α1 barvou pásma: nad aerobním prahem (≥ 0,75) zelená, mezi prahy žlutá, pod 0,5 červená. */
+    fun dfa(a1: Double, light: Boolean = false) = pick(if (light) LIGHT else DARK, if (a1 >= Dfa.HRVT1) 1 else if (a1 >= Dfa.HRVT2) 2 else 5)
+
     private fun pick(a: LongArray, i: Int) = a[i.coerceIn(0, a.size - 1)].toInt()
 }

@@ -42,6 +42,8 @@ class RidePageDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
     override fun startView(context: Context, config: ViewConfig, emitter: ViewEmitter) {
         emitter.onNext(UpdateGraphicConfig(showHeader = false))
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        // pás pro živé α1 v dlaždici tepu (jako pole DFA α1)
+        if (!config.preview) RrExtension.instance?.strap?.acquire("ride-page")
         val live = if (config.preview) sample() else RideLive().also { l ->
             RrExtension.instance?.karooSystem?.let { l.subscribe(scope, it, full = true) }
         }
@@ -61,7 +63,10 @@ class RidePageDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
                 delay(1000)
             }
         }
-        emitter.setCancellable { scope.cancel() }
+        emitter.setCancellable {
+            scope.cancel()
+            if (!config.preview) RrExtension.instance?.strap?.release("ride-page")
+        }
     }
 
     private fun sample() = RideLive().apply {
@@ -82,7 +87,7 @@ class RidePageDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
             l.speed?.let { (it * 36).roundToInt() }, l.avgSpeed?.let { (it * 36).roundToInt() },
             l.power?.roundToInt(), l.np?.roundToInt(), l.avgPower?.roundToInt(), l.ftp, l.weight, l.powerZones, l.hrZones,
             l.hr?.roundToInt(), l.cadence?.roundToInt(), l.avgCadence?.roundToInt(), l.grade?.let { (it * 10).roundToInt() },
-            l.climbHint(), wind(l)?.let { listOf(it.speed.roundToInt(), (it.relative / 5).roundToInt()) },
+            l.climbHint(), dfa(preview), wind(l)?.let { listOf(it.speed.roundToInt(), (it.relative / 5).roundToInt()) },
             l.distance?.let { (it / 100).roundToInt() }, l.ascent?.roundToInt(), l.temperature?.roundToInt(),
         )
 
@@ -107,8 +112,8 @@ class RidePageDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
                 R.id.rp_power_wkg, R.id.rp_power_np, R.id.rp_power_avg, R.id.rp_power_bar), l, row(173) - p6 - 14 * d)
 
             // tep | kadence
-            st.hr(v, R.id.rp_hr_tile, R.id.rp_hr_icon, R.id.rp_hr, R.id.rp_hr_zone, R.id.rp_hr_bar, R.id.rp_hr_body, l,
-                row(135) - p6 - 14 * d - st.px(22f))
+            st.hr(v, R.id.rp_hr_tile, R.id.rp_hr_icon, R.id.rp_hr, R.id.rp_hr_zone, R.id.rp_hr_a1, R.id.rp_hr_bar, R.id.rp_hr_body, l,
+                row(135) - p6 - 14 * d - st.px(22f), dfa(preview))
             st.cadence(v, R.id.rp_cad_tile, R.id.rp_cad_icon, R.id.rp_cad, R.id.rp_cad_avg, l, row(135) - 2 * p6 - 28 * st.s)
 
             // sklon: nad číslem zbytek stoupání (při navigaci), klín vpravo dole
@@ -175,7 +180,8 @@ class RidePageDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
             val w = st.px(72f).coerceAtLeast(8)
             val h = st.px(48f).coerceAtLeast(6)
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            if (g == null) return bmp
+            // v rovině klín nekreslit – vypadal jako podtržení čísla
+            if (g == null || abs(g) < 0.5) return bmp
             val cv = Canvas(bmp)
             val col = RideColors.gradeFill(g)
             // výška klínu: 0–15 % na celou výšku; z kopce zrcadlově

@@ -120,7 +120,7 @@ class PageStyle(val ctx: Context, config: ViewConfig) {
         Digits.fill(v, ids.value, numPx)
         val pct = if (p != null) l.ftp?.let { (p / it * 100).roundToInt() } else null
         if (pz != null) {
-            t(v, ids.badge, if (pct != null) "Z${pz + 1} · $pct%" else "Z${pz + 1}", RideColors.powerFillInk(pz), 27f)
+            t(v, ids.badge, if (pct != null) "Z${pz + 1} · $pct%" else "Z${pz + 1}", RideColors.powerFillInk(pz), 23f)
             v.setInt(ids.badge, "setBackgroundColor", RideColors.powerFill(pz))
             v.setViewPadding(ids.badge, px(9f), px(2f), px(9f), px(2f))
             v.setViewVisibility(ids.badge, View.VISIBLE)
@@ -128,16 +128,20 @@ class PageStyle(val ctx: Context, config: ViewConfig) {
             v.setViewVisibility(ids.badge, View.INVISIBLE)
         }
         val wkg = if (p != null) l.weight?.let { String.format(Locale.US, "%.1f", p / it) } else null
-        t(v, ids.wkg, pair("W/kg", wkg ?: "–", labelFirst = false), ink, 27f)
-        t(v, ids.np, pair("NP", l.np?.roundToInt()?.toString() ?: "–", labelFirst = true), ink, 27f)
-        t(v, ids.avg, pair(ctx.getString(R.string.page_avg), l.avgPower?.roundToInt()?.toString() ?: "–", labelFirst = true), ink, 27f)
-        for (id in intArrayOf(ids.wkg, ids.np, ids.avg)) v.setViewPadding(id, 0, px(6f), 0, 0)
+        // na Karoo má písmo vyšší řádek než v návrhu – 4 řádky po 27 px se do dlaždice nevešly (avg chybělo)
+        t(v, ids.wkg, pair("W/kg", wkg ?: "–", labelFirst = false), ink, 23f)
+        t(v, ids.np, pair("NP", l.np?.roundToInt()?.toString() ?: "–", labelFirst = true), ink, 23f)
+        t(v, ids.avg, pair(ctx.getString(R.string.page_avg), l.avgPower?.roundToInt()?.toString() ?: "–", labelFirst = true), ink, 23f)
+        for (id in intArrayOf(ids.wkg, ids.np, ids.avg)) v.setViewPadding(id, 0, px(3f), 0, 0)
         val n = if (l.powerZones.isNotEmpty()) l.powerZones.size else 7
         v.setImageViewBitmap(ids.bar, zoneBar(n, pz) { RideColors.powerFill(it) })
     }
 
-    /** Tep v barvě zóny, „Zx“ nahoře uprostřed, proužek zón u dolní hrany. */
-    fun hr(v: RemoteViews, tileId: Int, icon: Int, value: Int, zoneId: Int, bar: Int, body: Int, l: RideLive, numPx: Float) {
+    /**
+     * Tep v barvě zóny, „Zx“ nahoře uprostřed, živé DFA α1 vpravo nahoře (barva pásma; bez hodnoty „–“ – prvních 2 min,
+     * výpadek pásu, artefakty), proužek zón u dolní hrany. [a1] = null v náhledu → ukázková hodnota.
+     */
+    fun hr(v: RemoteViews, tileId: Int, icon: Int, value: Int, zoneId: Int, a1Id: Int, bar: Int, body: Int, l: RideLive, numPx: Float, a1: Double?) {
         tile(v, tileId, bottomPad = false)
         icons(v, icon)
         val h = l.hr
@@ -146,6 +150,8 @@ class PageStyle(val ctx: Context, config: ViewConfig) {
         val col = hz?.let { RideColors.hr(it, nH, light) } ?: ink
         num(v, value, h?.roundToInt()?.toString() ?: "–", col)
         t(v, zoneId, hz?.let { "Z${it + 1}" } ?: "", col, 24f)
+        t(v, a1Id, pair("α1", a1?.let { String.format(Locale.US, "%.2f", it) } ?: "–", labelFirst = true),
+            a1?.let { RideColors.dfa(it, light) } ?: mute, 24f)
         // místo pro „Zx“ nad číslem
         v.setViewPadding(body, 0, px(22f), 0, 0)
         Digits.fill(v, value, numPx)
@@ -161,4 +167,13 @@ class PageStyle(val ctx: Context, config: ViewConfig) {
         Digits.fill(v, value, numPx, right = px(26f))
         t(v, avgId, pair(ctx.getString(R.string.page_avg), l.avgCadence?.roundToInt()?.toString() ?: "–", labelFirst = true), ink, 24f)
     }
+}
+
+/** Živé DFA α1 pro dlaždici tepu: v náhledu ukázková hodnota, jinak jen platná hodnota z [LiveDfa] (jinak null = „–“). */
+fun dfa(preview: Boolean): Double? {
+    if (preview) return 0.82
+    val ext = RrExtension.instance ?: return null
+    if (!ext.strap.connected) return null
+    val r = ext.liveDfa.compute(android.os.SystemClock.elapsedRealtime())
+    return (r as? LiveDfa.Result.Value)?.alpha1?.let { Math.round(it * 100) / 100.0 }
 }
