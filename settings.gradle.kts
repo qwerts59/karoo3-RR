@@ -1,5 +1,7 @@
 pluginManagement {
     repositories {
+        // zrcadlo Maven Central od Googlu – Maven Central runnerům GitHubu opakovaně vrací 429 (Too Many Requests)
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         gradlePluginPortal()
         google()
         mavenCentral()
@@ -16,6 +18,8 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // zrcadlo Maven Central od Googlu – Maven Central runnerům GitHubu opakovaně vrací 429 (Too Many Requests)
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         google()
         mavenCentral()
         // karoo-ext je jen na GitHub Packages – potřeba účet GitHub a token s read:packages
