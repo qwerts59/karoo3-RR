@@ -23,6 +23,12 @@ Polar H10 ──BLE (služba Heart Rate 0x180D, RR v 1/1024 s)──▶ rozší�
 - **Virtuální snímač tepu** (`scansDevices="true"`): v *Senzory → Hledat* se objeví „Velometry RR (tep z pásu)“.
   Spárovaný předává Karoo tep z téhož spojení BLE.
 - **Datové pole „RR údery“**: počet úderů zapsaných v jízdě – na displeji je vidět, že záznam běží.
+- **Datové pole „DFA α1“** (od 0.2.0): živé α1 z posledních 2 min úderů, přepočet po 5 s – **stejný výpočet jako
+  Velometry** (`rrcore/.../Dfa.kt` je přepis `shared/dfa.ts`, shodu hlídá `DfaTest` hodnotami spočítanými Velometry).
+  Barva: zelená ≥ 0,75 (pod aerobním prahem), oranžová 0,5–0,75 (mezi prahy), červená < 0,5 (nad 2. prahem).
+  Bez hodnoty „–“ a důvod: odpočet prvních 2 min, „málo úderů“ (výpadek pásu), „artefakty X %“ (nad 5 % se nepočítá).
+  Hodnota popisuje uplynulé 2 minuty – na změnu intenzity reaguje se zpožděním ~1 min. Je to odhad.
+  Pole kreslí hodnotu samo (grafické pole): číselné pole Karoo by vlastní hodnotu zaokrouhlilo na celé číslo.
 
 ### Proč developer pole v `record`, a ne zpráva `hrv`
 FIT SDK má pro RR zprávu `hrv` (78). SDK Karoo (`karoo-ext` 1.1.x, `FitEffect`) ale rozšířením dovoluje zapisovat jen
@@ -55,6 +61,7 @@ před nahráním i na serveru odstraní, DFA α1 se počítá jen se souhlasem.
    - **B**: H10 v Karoo odebrat a v *Senzory → Hledat* spárovat **Velometry RR (tep z pásu)**.
    H10 v Karoo spárovaný přes BLE může zabrat spojení, které rozšíření potřebuje.
 4. Přidat na obrazovku datové pole **RR údery** a vyjet. Číslo má během jízdy růst zhruba o tep/min.
+   Volitelně pole **DFA α1** – připojí se k pásu samo, hodnotu ukáže 2 min po připojení (i před startem záznamu).
 5. Soubor FIT nahrát do Velometry (se souhlasem s tepovými daty) – v detailu jízdy se objeví DFA α1.
 
 ## Sestavení a vydání
@@ -80,13 +87,19 @@ Co je potřeba udělat na skutečném Karoo 3 a zapsat do `docs/STAV.md` ve Velo
 - spojení s H10 přes BLE při současném ANT+ (varianta A) i jako virtuální snímač (B);
 - ve FIT jsou developer pole `rr_interval_*` – zda Karoo opakuje nezměněné hodnoty a jak často se dávka přepíše
   (mezery v `rr_interval_seq` bez pauzy);
-- DFA α1 ve Velometry proti Kubios / Intervals.icu na stejné jízdě.
+- DFA α1 ve Velometry proti Kubios / Intervals.icu na stejné jízdě;
+- živé pole DFA α1: vykreslení na Karoo (velikosti polí, světlý / tmavý motiv), hodnota proti křivce ve Velometry.
+
+Ověřeno (2026-12-09): 15 min v klidu s H10 – bez ztracených úderů (podrobně `docs/STAV.md` ve Velometry). Živé DFA
+z úderů téhož souboru po sekundových dávkách dalo ve 153 z 156 oken stejnou hodnotu jako Velometry, zbylá 3 okna
+na hranici okna nejvýš o 0,06.
 
 ## Struktura
 
 | cesta | obsah |
 |---|---|
-| `rrcore/` | čistý Kotlin bez Androidu: `HeartRateMeasurementParser` (0x2A37), `RrBatcher` (fronta, pořadová čísla), `RrFitProtocol` (pole FIT); testy JUnit |
+| `rrcore/` | čistý Kotlin bez Androidu: `HeartRateMeasurementParser` (0x2A37), `RrBatcher` (fronta, pořadová čísla), `RrFitProtocol` (pole FIT), `Dfa` + `LiveDfa` (živé α1); testy JUnit |
 | `app/.../RrExtension.kt` | služba `KarooExtension`: virtuální snímač, `startFit` (zápis po sekundách), datové pole |
+| `app/.../DfaDataType.kt` | grafické datové pole DFA α1 (RemoteViews, barva pásma) |
 | `app/.../HrStrap.kt` | GATT klient služby Heart Rate, opětovné připojení, uložený pás |
 | `app/.../MainActivity.kt` | oprávnění a výběr pásu |

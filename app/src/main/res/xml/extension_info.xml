@@ -12,4 +12,11 @@
         graphical="false"
         icon="@drawable/ic_rr"
         typeId="rr-beats" />
+    <!-- grafické: hodnotu kreslí rozšíření samo (2 desetinná místa, barva pásma) -->
+    <DataType
+        description="@string/dfa_description"
+        displayName="@string/dfa_name"
+        graphical="true"
+        icon="@drawable/ic_rr"
+        typeId="dfa-a1" />
 </ExtensionInfo>

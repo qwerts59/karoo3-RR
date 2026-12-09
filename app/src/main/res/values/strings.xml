@@ -4,5 +4,14 @@
     <string name="extension_name">Velometry RR</string>
     <string name="beats_name">RR údery</string>
     <string name="beats_description">Počet RR intervalů z hrudního pásu zapsaných do souboru FIT této jízdy</string>
+    <string name="dfa_name">DFA α1</string>
+    <string name="dfa_description">Živé DFA α1 z RR intervalů pásu (okno 2 min, po 5 s) – kolem 0,75 aerobní práh, kolem 0,5 druhý práh. Odhad.</string>
+    <string name="dfa_zone_low">pod aerobním prahem</string>
+    <string name="dfa_zone_mid">mezi prahy</string>
+    <string name="dfa_zone_high">nad 2. prahem</string>
+    <string name="dfa_searching">hledám pás</string>
+    <string name="dfa_warming">za %1$d:%2$02d</string>
+    <string name="dfa_few_beats">málo úderů</string>
+    <string name="dfa_artifacts">artefakty %1$d %%</string>
     <string name="sensor_name">Velometry RR (tep z pásu)</string>
 </resources>

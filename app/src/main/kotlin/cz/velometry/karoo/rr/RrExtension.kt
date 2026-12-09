@@ -1,5 +1,6 @@
 package cz.velometry.karoo.rr
 
+import android.os.SystemClock
 import android.util.Log
 import io.hammerhead.karooext.KarooSystemService
 import io.hammerhead.karooext.extension.DataTypeImpl
@@ -45,6 +46,7 @@ import kotlinx.coroutines.launch
  *    (protokol [RrFitProtocol]). Funguje i bez spárovaného snímače – pás se pak připojí jen kvůli RR a tep může Karoo brát
  *    z H10 přes ANT+.
  *  - **Datové pole** „RR údery“: kolik úderů se v jízdě zapsalo (kontrola, že záznam běží).
+ *  - **Datové pole** „DFA α1“: živá hodnota z posledních 2 min úderů ([DfaDataType], výpočet [LiveDfa] = Velometry).
  *
  * Údery mimo záznam (pauza, jízda neběží) se zahodí; mezera v pořadových číslech je ve FIT vidět. Nic se nedopočítává.
  */
@@ -65,10 +67,11 @@ class RrExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAME) {
     lateinit var strap: HrStrap
         private set
     val batcher = RrBatcher()
+    val liveDfa = LiveDfa()
 
     @Volatile private var recording = false
 
-    override val types by lazy { listOf(RrBeatsDataType(extension)) }
+    override val types by lazy { listOf(RrBeatsDataType(extension), DfaDataType(extension)) }
 
     override fun onCreate() {
         super.onCreate()
@@ -77,7 +80,11 @@ class RrExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAME) {
         // údery z pásu do fronty zápisu – i když zrovna nikdo nezapisuje (fronta má strop a v pauze se vyprázdní)
         strap.addListener(object : HrStrap.Listener {
             override fun onMeasurement(m: HeartRateMeasurement) {
-                if (m.rrMs.isNotEmpty()) batcher.add(m.rrMs)
+                if (m.rrMs.isEmpty()) return
+                batcher.add(m.rrMs)
+                // živé DFA jen s kontaktem pásu s kůží – údery bez kontaktu jsou šum; chybějící údery LiveDfa pozná
+                // podle mezery a započte jako artefakty
+                if (m.contact != false) liveDfa.add(m.rrMs, SystemClock.elapsedRealtime())
             }
         })
         karooSystem = KarooSystemService(this)
