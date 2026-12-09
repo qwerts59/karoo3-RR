@@ -1,0 +1,67 @@
+# Sestavení a vydání APK. Při změně na main (nebo ručně) sestaví APK; pokud verze z app/build.gradle.kts (versionName)
+# ještě nemá release, vydá release v<verze> se souborem velometry-rr.apk a manifest.json pro Hammerhead Companion.
+# Stálý odkaz ke sdílení do Companionu: https://github.com/qwerts59/karoo3-rr/releases/latest/download/velometry-rr.apk
+# Podpis: s tajemstvími KAROO_KEYSTORE_B64 / KAROO_KEYSTORE_PASSWORD / KAROO_KEY_ALIAS / KAROO_KEY_PASSWORD stálým
+# klíčem; bez nich ladicím klíčem runneru (každý běh jiný – novou verzi pak nejde nainstalovat přes starou).
+name: release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  packages: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    env:
+      GPR_USER: ${{ github.actor }}
+      GPR_KEY: ${{ secrets.GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      KAROO_KEYSTORE_B64: ${{ secrets.KAROO_KEYSTORE_B64 }}
+      KAROO_KEYSTORE_PASSWORD: ${{ secrets.KAROO_KEYSTORE_PASSWORD }}
+      KAROO_KEY_ALIAS: ${{ secrets.KAROO_KEY_ALIAS }}
+      KAROO_KEY_PASSWORD: ${{ secrets.KAROO_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: JDK 17 z runneru
+        run: echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+      - name: Klíč pro podpis (je-li nastaven)
+        if: env.KAROO_KEYSTORE_B64 != ''
+        run: |
+          echo "$KAROO_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/karoo.jks"
+          echo "KAROO_KEYSTORE=$RUNNER_TEMP/karoo.jks" >> "$GITHUB_ENV"
+      - run: ./gradlew --no-daemon :rrcore:test :app:assembleRelease
+      - name: Verze
+        id: v
+        run: |
+          echo "name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
+          echo "code=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
+      - name: Soubory k vydání
+        run: |
+          mkdir out
+          cp app/build/outputs/apk/release/app-release.apk out/velometry-rr.apk
+          cp assets/icon.png out/velometry-rr.png
+          base=https://github.com/${{ github.repository }}/releases/latest/download
+          jq -n --arg v "${{ steps.v.outputs.name }}" --argjson c "${{ steps.v.outputs.code }}" --arg base "$base" '{
+            label: "Velometry RR",
+            packageName: "cz.velometry.karoo.rr",
+            iconUrl: ($base + "/velometry-rr.png"),
+            latestApkUrl: ($base + "/velometry-rr.apk"),
+            latestVersion: $v,
+            latestVersionCode: $c,
+            developer: "Velometry",
+            description: "Zapisuje RR intervaly z hrudního pásu (Polar H10) do souboru FIT jízdy – pro DFA α1 ve Velometry.",
+            releaseNotes: ("Verze " + $v),
+            tags: ["sensors"]
+          }' > out/manifest.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: velometry-rr, path: out/, retention-days: 30 }
+      - name: Release (jen nová verze)
+        run: |
+          tag="v${{ steps.v.outputs.name }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag už existuje – pro nové vydání zvyšte versionName a versionCode v app/build.gradle.kts."
+          else
+            gh release create "$tag" out/* --title "Velometry RR $tag" --notes "APK pro Hammerhead Karoo. Instalace: sdílejte odkaz $(echo https://github.com/${{ github.repository }}/releases/latest/download/velometry-rr.apk) do aplikace Hammerhead Companion."
+          fi

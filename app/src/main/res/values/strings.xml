@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Velometry RR</string>
+    <string name="extension_name">Velometry RR</string>
+    <string name="beats_name">RR údery</string>
+    <string name="beats_description">Počet RR intervalů z hrudního pásu zapsaných do souboru FIT této jízdy</string>
+    <string name="sensor_name">Velometry RR (tep z pásu)</string>
+</resources>

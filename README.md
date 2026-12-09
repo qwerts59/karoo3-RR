@@ -1,1 +1,92 @@
-# karoo3-RR
+# karoo3-RR – Velometry RR, rozšíření pro Hammerhead Karoo
+
+Zapisuje **RR intervaly** (časy mezi údery srdce) z hrudního pásu **Polar H10** do souboru FIT jízdy na Karoo 3
+(i Karoo 2). Karoo samo RR intervaly nezaznamenává – bez nich Velometry nespočítá DFA α1 ani odhad aerobního prahu.
+
+Inspirace: [velovigil-karoo](https://github.com/velovigil/velovigil-karoo) (virtuální snímač tepu, zkušenosti
+s `extension_info.xml` a instalací na Karoo 3). Rozdíly: RR jdou do FIT, nic se neposílá na server, místo Polar SDK
+stačí standardní služba tepu BLE.
+
+> **Stav: neověřeno na zařízení.** APK se sestaví (GitHub Actions), logika má testy na JVM a Velometry čte výsledný FIT
+> (syntetické testy). Instalace a jízda na Karoo s H10 zatím neproběhly – viz [Ověření](#ověření).
+
+## Jak to funguje
+
+```
+Polar H10 ──BLE (služba Heart Rate 0x180D, RR v 1/1024 s)──▶ rozšíření ──1× za s──▶ FIT `record` (developer pole)
+     │                                                         │
+     └──ANT+ (volitelně tep pro Karoo)──▶ Karoo                └──▶ virtuální snímač tepu „Velometry RR“ (volitelně)
+```
+
+- **Zápis do FIT** (`fitFile="true"`): po dobu záznamu jízdy rozšíření jednou za sekundu (takt = celá sekunda
+  uplynulého času) zapíše do zprávy `record` údery, které od minula přišly. V pauze se údery zahazují.
+- **Virtuální snímač tepu** (`scansDevices="true"`): v *Senzory → Hledat* se objeví „Velometry RR (tep z pásu)“.
+  Spárovaný předává Karoo tep z téhož spojení BLE.
+- **Datové pole „RR údery“**: počet úderů zapsaných v jízdě – na displeji je vidět, že záznam běží.
+
+### Proč developer pole v `record`, a ne zpráva `hrv`
+FIT SDK má pro RR zprávu `hrv` (78). SDK Karoo (`karoo-ext` 1.1.x, `FitEffect`) ale rozšířením dovoluje zapisovat jen
+do `record` (1 Hz), `session` a `event`. Proto pevných 5 slotů na sekundu (do 300 tepů/min) a pořadové číslo úderu:
+
+| pole (developer, číslo) | typ | jednotka | význam |
+|---|---|---|---|
+| `rr_interval_seq` (0) | uint32 | beats | pořadové číslo prvního úderu v záznamu; roste i u zahozených úderů |
+| `rr_interval_count` (1) | uint8 | beats | kolik slotů v záznamu platí (0–5) |
+| `rr_interval_1` … `_5` (2–6) | uint16 | ms | intervaly v pořadí příchodu |
+
+Pořadové číslo řeší to, co o Karoo nevíme: zopakovaný záznam (stejné číslo) se nezapočítá dvakrát a ztracené údery
+(skok v číslech – pauza, přepsaný záznam, restart) Velometry započte jako artefakty a okno DFA s nimi vynechá.
+Čtení: `shared/parsers/recordRr.ts` v repozitáři Velometry; zápis: `rrcore/.../RrFitProtocol.kt`. **Při změně upravit obojí.**
+
+Velometry bere pole jako údaj o tepu (název obsahuje „rr_interval“): bez souhlasu s tepovými daty je očištění souboru
+před nahráním i na serveru odstraní, DFA α1 se počítá jen se souhlasem.
+
+## Instalace a použití
+
+1. **Instalace z telefonu**: odkaz
+   `https://github.com/qwerts59/karoo3-rr/releases/latest/download/velometry-rr.apk`
+   otevřete v prohlížeči telefonu a přes **Sdílet** ho pošlete do aplikace **Hammerhead Companion** – Karoo si APK
+   stáhne a nainstaluje. Neověřená rozšíření Companion někdy odmítne („DOWNLOAD FAILED“); pak zbývá
+   `adb install -r velometry-rr.apk` z počítače (ladění USB: Nastavení → Systém → Možnosti pro vývojáře).
+2. Na Karoo otevřít aplikaci **Velometry RR** → *Povolit Bluetooth* (Karoo 3: Zařízení v okolí; Karoo 2: Poloha) →
+   *Hledat pásy* → vybrat H10 (pás nasazený, jinak nevysílá). Bez výběru se použije první Polar H10 v dosahu.
+3. Tep pro Karoo – jedna z možností:
+   - **A (doporučeno)**: H10 nechat v Karoo spárovaný přes **ANT+** (ne BLE). Rozšíření si vezme BLE jen kvůli RR.
+   - **B**: H10 v Karoo odebrat a v *Senzory → Hledat* spárovat **Velometry RR (tep z pásu)**.
+   H10 v Karoo spárovaný přes BLE může zabrat spojení, které rozšíření potřebuje.
+4. Přidat na obrazovku datové pole **RR údery** a vyjet. Číslo má během jízdy růst zhruba o tep/min.
+5. Soubor FIT nahrát do Velometry (se souhlasem s tepovými daty) – v detailu jízdy se objeví DFA α1.
+
+## Sestavení a vydání
+
+- Workflow `.github/workflows/release.yml` sestaví APK při každé změně na `main` (nebo ručně: Actions → release →
+  Run workflow). Je-li `versionName` v `app/build.gradle.kts` nová, vydá release `v<verze>` s `velometry-rr.apk`,
+  ikonou a `manifest.json` (Karoo podle něj nabízí aktualizace – `MANIFEST_URL` v `AndroidManifest.xml`).
+  **Nová verze = zvýšit `versionName` i `versionCode`.**
+- Podpis: tajemství repozitáře `KAROO_KEYSTORE_B64`, `KAROO_KEYSTORE_PASSWORD`, `KAROO_KEY_ALIAS`, `KAROO_KEY_PASSWORD`.
+  Bez nich se podepíše ladicím klíčem runneru, který je při každém běhu jiný – novou verzi pak nejde nainstalovat přes
+  starou (nejdřív odinstalovat).
+- Lokálně (Android SDK 34, JDK 17, token GitHubu s `read:packages` pro karoo-ext):
+  ```bash
+  export GPR_USER=<github-uživatel> GPR_KEY=<token>
+  ./gradlew :rrcore:test assembleRelease
+  ```
+  Jen testy logiky bez Android SDK: `./gradlew -PcoreOnly :rrcore:test`.
+
+## Ověření
+
+Co je potřeba udělat na skutečném Karoo 3 a zapsat do `docs/STAV.md` ve Velometry:
+- APK se sestaví a nainstaluje, rozšíření se objeví v seznamu a nespadne AppStore Karoo;
+- spojení s H10 přes BLE při současném ANT+ (varianta A) i jako virtuální snímač (B);
+- ve FIT jsou developer pole `rr_interval_*` – zda Karoo opakuje nezměněné hodnoty a jak často se dávka přepíše
+  (mezery v `rr_interval_seq` bez pauzy);
+- DFA α1 ve Velometry proti Kubios / Intervals.icu na stejné jízdě.
+
+## Struktura
+
+| cesta | obsah |
+|---|---|
+| `rrcore/` | čistý Kotlin bez Androidu: `HeartRateMeasurementParser` (0x2A37), `RrBatcher` (fronta, pořadová čísla), `RrFitProtocol` (pole FIT); testy JUnit |
+| `app/.../RrExtension.kt` | služba `KarooExtension`: virtuální snímač, `startFit` (zápis po sekundách), datové pole |
+| `app/.../HrStrap.kt` | GATT klient služby Heart Rate, opětovné připojení, uložený pás |
+| `app/.../MainActivity.kt` | oprávnění a výběr pásu |

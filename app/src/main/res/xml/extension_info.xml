@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- icon je povinné u rozšíření i u každého DataType (bez něj spadne AppStore Karoo – zkušenost velovigil-karoo) -->
+<ExtensionInfo
+    displayName="@string/extension_name"
+    icon="@drawable/ic_rr"
+    id="velometry-rr"
+    scansDevices="true"
+    fitFile="true">
+    <DataType
+        description="@string/beats_description"
+        displayName="@string/beats_name"
+        graphical="false"
+        icon="@drawable/ic_rr"
+        typeId="rr-beats" />
+</ExtensionInfo>
