@@ -192,7 +192,8 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
             if (!tall && sn.bins == null) {
                 v.setViewVisibility(R.id.cf_profile_tile, View.GONE)
             } else {
-                v.setViewVisibility(R.id.cf_climb, if (sn.climb == null) View.GONE else View.VISIBLE)
+                // nízká varianta: text o stoupání by za jízdy nešel přečíst – vrchol ukazuje čárkovaná čára v profilu
+                v.setViewVisibility(R.id.cf_climb, if (sn.climb == null || !tall) View.GONE else View.VISIBLE)
                 sn.climb?.let { v.setTextViewText(R.id.cf_climb, it); v.setTextColor(R.id.cf_climb, ink) }
                 // nízká varianta: text leží přes sloupce profilu – podklad v barvě dlaždice, ať je čitelný
                 if (!tall) {

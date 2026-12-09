@@ -9,56 +9,56 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-  <LinearLayout android:id="@+id/cf_row1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="62" android:baselineAligned="false" android:orientation="horizontal">
+  <LinearLayout android:id="@+id/cf_row1" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="70" android:baselineAligned="false" android:orientation="horizontal">
     <LinearLayout android:id="@+id/speed_tile" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="vertical">
         <TextView android:id="@+id/speed_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
-        <!-- piktogram místo popisku, číslo co největší (autoSize) -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:baselineAligned="false">
-            <ImageView android:id="@+id/speed_icon" android:layout_width="14dp" android:layout_height="14dp" android:layout_marginEnd="1dp" android:src="@drawable/ic_m_speed" android:importantForAccessibility="no" />
-    <TextView android:id="@+id/speed_value" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:autoSizeMaxTextSize="160sp" android:autoSizeMinTextSize="12sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:fontFamily="sans-serif-condensed" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="–" android:textStyle="bold" />
-        </LinearLayout>
+        <!-- číslo přes celou dlaždici (autoSize), malý piktogram v rohu – neubírá šířku ani výšku -->
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <TextView android:id="@+id/speed_value" android:layout_width="match_parent" android:layout_height="match_parent" android:autoSizeMaxTextSize="160sp" android:autoSizeMinTextSize="12sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:fontFamily="sans-serif-condensed" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="–" android:textStyle="bold" />
+            <ImageView android:id="@+id/speed_icon" android:layout_width="11dp" android:layout_height="11dp" android:layout_gravity="top|start" android:src="@drawable/ic_m_speed" android:importantForAccessibility="no" />
+        </FrameLayout>
         <ImageView android:id="@+id/speed_strip" android:layout_width="match_parent" android:layout_height="3dp" android:importantForAccessibility="no" />
     </LinearLayout>
     <LinearLayout android:id="@+id/power_tile" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="vertical" android:layout_marginStart="2dp">
         <TextView android:id="@+id/power_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
         <TextView android:id="@+id/power_zone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
-        <!-- piktogram místo popisku, číslo co největší (autoSize) -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:baselineAligned="false">
-            <ImageView android:id="@+id/power_icon" android:layout_width="14dp" android:layout_height="14dp" android:layout_marginEnd="1dp" android:src="@drawable/ic_m_power" android:importantForAccessibility="no" />
-    <TextView android:id="@+id/power_value" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:autoSizeMaxTextSize="160sp" android:autoSizeMinTextSize="12sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:fontFamily="sans-serif-condensed" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="–" android:textStyle="bold" />
-        </LinearLayout>
+        <!-- číslo přes celou dlaždici (autoSize), malý piktogram v rohu – neubírá šířku ani výšku -->
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <TextView android:id="@+id/power_value" android:layout_width="match_parent" android:layout_height="match_parent" android:autoSizeMaxTextSize="160sp" android:autoSizeMinTextSize="12sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:fontFamily="sans-serif-condensed" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="–" android:textStyle="bold" />
+            <ImageView android:id="@+id/power_icon" android:layout_width="11dp" android:layout_height="11dp" android:layout_gravity="top|start" android:src="@drawable/ic_m_power" android:importantForAccessibility="no" />
+        </FrameLayout>
         <ImageView android:id="@+id/power_strip" android:layout_width="match_parent" android:layout_height="3dp" android:importantForAccessibility="no" />
     </LinearLayout>
     <LinearLayout android:id="@+id/hr_tile" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="vertical" android:layout_marginStart="2dp">
         <TextView android:id="@+id/hr_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
         <TextView android:id="@+id/hr_zone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
-        <!-- piktogram místo popisku, číslo co největší (autoSize) -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:baselineAligned="false">
-            <ImageView android:id="@+id/hr_icon" android:layout_width="14dp" android:layout_height="14dp" android:layout_marginEnd="1dp" android:src="@drawable/ic_m_hr" android:importantForAccessibility="no" />
-    <TextView android:id="@+id/hr_value" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:autoSizeMaxTextSize="160sp" android:autoSizeMinTextSize="12sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:fontFamily="sans-serif-condensed" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="–" android:textStyle="bold" />
-        </LinearLayout>
+        <!-- číslo přes celou dlaždici (autoSize), malý piktogram v rohu – neubírá šířku ani výšku -->
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <TextView android:id="@+id/hr_value" android:layout_width="match_parent" android:layout_height="match_parent" android:autoSizeMaxTextSize="160sp" android:autoSizeMinTextSize="12sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:fontFamily="sans-serif-condensed" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="–" android:textStyle="bold" />
+            <ImageView android:id="@+id/hr_icon" android:layout_width="11dp" android:layout_height="11dp" android:layout_gravity="top|start" android:src="@drawable/ic_m_hr" android:importantForAccessibility="no" />
+        </FrameLayout>
         <ImageView android:id="@+id/hr_strip" android:layout_width="match_parent" android:layout_height="3dp" android:importantForAccessibility="no" />
     </LinearLayout>
     <LinearLayout android:id="@+id/cad_tile" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="vertical" android:layout_marginStart="2dp">
         <TextView android:id="@+id/cad_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
-        <!-- piktogram místo popisku, číslo co největší (autoSize) -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:baselineAligned="false">
-            <ImageView android:id="@+id/cad_icon" android:layout_width="14dp" android:layout_height="14dp" android:layout_marginEnd="1dp" android:src="@drawable/ic_m_cadence" android:importantForAccessibility="no" />
-    <TextView android:id="@+id/cad_value" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:autoSizeMaxTextSize="160sp" android:autoSizeMinTextSize="12sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:fontFamily="sans-serif-condensed" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="–" android:textStyle="bold" />
-        </LinearLayout>
+        <!-- číslo přes celou dlaždici (autoSize), malý piktogram v rohu – neubírá šířku ani výšku -->
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <TextView android:id="@+id/cad_value" android:layout_width="match_parent" android:layout_height="match_parent" android:autoSizeMaxTextSize="160sp" android:autoSizeMinTextSize="12sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:fontFamily="sans-serif-condensed" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="–" android:textStyle="bold" />
+            <ImageView android:id="@+id/cad_icon" android:layout_width="11dp" android:layout_height="11dp" android:layout_gravity="top|start" android:src="@drawable/ic_m_cadence" android:importantForAccessibility="no" />
+        </FrameLayout>
     </LinearLayout>
     <LinearLayout android:id="@+id/grade_tile" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="vertical" android:layout_marginStart="2dp">
         <TextView android:id="@+id/grade_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
         <TextView android:id="@+id/grade_unit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
-        <!-- piktogram místo popisku, číslo co největší (autoSize) -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:baselineAligned="false">
-            <ImageView android:id="@+id/grade_icon" android:layout_width="14dp" android:layout_height="14dp" android:layout_marginEnd="1dp" android:src="@drawable/ic_m_grade" android:importantForAccessibility="no" />
-    <TextView android:id="@+id/grade_value" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:autoSizeMaxTextSize="160sp" android:autoSizeMinTextSize="12sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:fontFamily="sans-serif-condensed" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="–" android:textStyle="bold" />
-        </LinearLayout>
+        <!-- číslo přes celou dlaždici (autoSize), malý piktogram v rohu – neubírá šířku ani výšku -->
+        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <TextView android:id="@+id/grade_value" android:layout_width="match_parent" android:layout_height="match_parent" android:autoSizeMaxTextSize="160sp" android:autoSizeMinTextSize="12sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform" android:fontFamily="sans-serif-condensed" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" android:text="–" android:textStyle="bold" />
+            <ImageView android:id="@+id/grade_icon" android:layout_width="11dp" android:layout_height="11dp" android:layout_gravity="top|start" android:src="@drawable/ic_m_grade" android:importantForAccessibility="no" />
+        </FrameLayout>
     </LinearLayout>
   </LinearLayout>
 
-  <FrameLayout android:id="@+id/cf_profile_tile" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="38" android:layout_marginTop="2dp" android:background="@drawable/tile_dark">
+  <FrameLayout android:id="@+id/cf_profile_tile" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="30" android:layout_marginTop="2dp" android:background="@drawable/tile_dark">
     <ImageView android:id="@+id/cf_profile" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@string/compact_profile_desc" android:scaleType="fitXY" />
     <TextView android:id="@+id/cf_climb" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:maxLines="1" android:textStyle="bold" />
   </FrameLayout>
