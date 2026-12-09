@@ -1,14 +1,25 @@
 # karoo3-RR – Velometry RR, rozšíření pro Hammerhead Karoo
 
-Zapisuje **RR intervaly** (časy mezi údery srdce) z hrudního pásu **Polar H10** do souboru FIT jízdy na Karoo 3
-(i Karoo 2). Karoo samo RR intervaly nezaznamenává – bez nich Velometry nespočítá DFA α1 ani odhad aerobního prahu.
+Rozšíření pro Hammerhead Karoo 3 (i Karoo 2), které přidává:
+
+- **Celostránková datová pole** – jízdní stránka (rychlost, výkon s % FTP a W/kg, tep, kadence, sklon a stoupání,
+  vítr vůči směru jízdy, vzdálenost, převýšení, teplota) a **stránka pro trenažér** (výkon vůči cíli, interval
+  tréninku s odpočtem, náhled tréninku, čas do konce). Zóny výkonu, tepu a sklonu v barvách Karoo, čísla přes
+  celou dlaždici; k tomu kompaktní pole pod mapu.
+- **Živé DFA α1** z hrudního pásu přímo na displeji – samostatné pole i v dlaždici tepu, barva podle pásma
+  (pod aerobním prahem / mezi prahy / nad 2. prahem).
+- **Záznam RR intervalů do souboru FIT** – časy mezi údery srdce z pásu (Polar H10, standardní BLE služba tepu) se
+  zapisují přímo do souboru jízdy. Karoo samo RR intervaly neukládá; s nimi jde DFA α1 a odhad aerobního prahu
+  spočítat z jízdy i dodatečně v analytickém nástroji.
+
+Nic se neposílá na žádný server – vše zůstává v Karoo a v souboru FIT.
 
 Inspirace: [velovigil-karoo](https://github.com/velovigil/velovigil-karoo) (virtuální snímač tepu, zkušenosti
 s `extension_info.xml` a instalací na Karoo 3). Rozdíly: RR jdou do FIT, nic se neposílá na server, místo Polar SDK
 stačí standardní služba tepu BLE.
 
-> **Stav: neověřeno na zařízení.** APK se sestaví (GitHub Actions), logika má testy na JVM a Velometry čte výsledný FIT
-> (syntetické testy). Instalace a jízda na Karoo s H10 zatím neproběhly – viz [Ověření](#ověření).
+> **Stav:** APK se sestaví (GitHub Actions), logika má testy na JVM. Instalace na Karoo 3 a zobrazení stránek jsou
+> ověřené na zařízení; co ještě ověřit zbývá, je v části [Ověření](#ověření).
 
 ## Jak to funguje
 
