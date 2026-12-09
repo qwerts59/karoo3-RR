@@ -12,6 +12,7 @@
     <LinearLayout
         android:id="@+id/cf_row1"
         android:layout_width="match_parent"
+        android:baselineAligned="false"
         android:layout_height="wrap_content"
         android:orientation="horizontal">
 
@@ -58,14 +59,14 @@
             <ImageView
                 android:id="@+id/speed_strip"
                 android:layout_width="match_parent"
-                android:layout_height="4dp"
-                android:layout_marginTop="3dp" />
+                android:layout_height="3dp"
+                android:layout_marginTop="2dp" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/power_tile"
             android:layout_width="0dp"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="4dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/tile_dark"
@@ -106,14 +107,14 @@
             <ImageView
                 android:id="@+id/power_strip"
                 android:layout_width="match_parent"
-                android:layout_height="4dp"
-                android:layout_marginTop="3dp" />
+                android:layout_height="3dp"
+                android:layout_marginTop="2dp" />
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/hr_tile"
             android:layout_width="0dp"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="4dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/tile_dark"
@@ -154,16 +155,17 @@
             <ImageView
                 android:id="@+id/hr_strip"
                 android:layout_width="match_parent"
-                android:layout_height="4dp"
-                android:layout_marginTop="3dp" />
+                android:layout_height="3dp"
+                android:layout_marginTop="2dp" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/cf_row2"
         android:layout_width="match_parent"
+        android:baselineAligned="false"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="4dp"
         android:orientation="horizontal">
 
         <LinearLayout
@@ -199,7 +201,7 @@
         <LinearLayout
             android:id="@+id/grade_tile"
             android:layout_width="0dp"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="4dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/tile_dark"
@@ -241,7 +243,7 @@
         android:id="@+id/cf_profile_tile"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="4dp"
         android:layout_weight="1"
         android:background="@drawable/tile_dark"
         android:orientation="vertical">

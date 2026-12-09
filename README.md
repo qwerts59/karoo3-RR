@@ -35,6 +35,12 @@ Polar H10 ──BLE (služba Heart Rate 0x180D, RR v 1/1024 s)──▶ rozší�
   po 100 m obarvený sklonem, nad ním zbytek stoupání („top in 1.4 km · ↑ 96 m“) nebo další stoupání. Profil jen při
   navigaci po trase (výškový profil a stoupání z `OnNavigationState`, poloha = délka trasy − vzdálenost do cíle);
   mimo trasu nebo bez navigace jen hodnoty. Na nízkém poli (pod ~200 px) se profil skryje. Překresluje se jen při změně.
+- **Datové pole „Velometry ride page“** (od 0.4.0, grafické, přes celou stránku): rychlost s průměrem, výkon 3 s se
+  zónou, % FTP, NP a průměrem, tep se zónou, kadence s průměrem, sklon (při navigaci se zbytkem stoupání), vítr vůči
+  směru jízdy, vzdálenost, nastoupáno, teplota. **Vítr** Karoo rozšířením nedává – stahuje se z Open-Meteo přes HTTP
+  Karoo (spojení přes telefon / Wi-Fi), jen poloha zaokrouhlená na ≈ 1 km, obnova po 15 min nebo 3 km; je to předpověď
+  pro 10 m nad zemí, ne měření. Bez spojení „no wind data“.
+- Pole pod mapu se na stránce s mapou (Karoo mu dá jen část výšky) zmenší i podle výšky; profil až od ~300 px výšky.
 - **Texty na Karoo jsou anglicky** (od 0.3.0, desetinná tečka); dokumentace a komentáře zůstávají česky.
 
 ### Proč developer pole v `record`, a ne zpráva `hrv`

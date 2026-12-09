@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hlavní jízdní stránka (RidePageDataType) – pole přes celou stránku. Výšky řádků v poměru návrhu (120/164/128/140/96),
+     písmo a okraje nastavuje kód podle skutečné velikosti pole. Jen prvky povolené v RemoteViews
+     (LinearLayout, TextView, ImageView) – Space ani obyčejný View ne. Generováno, upravovat raději v kódu generátoru. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rp_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+<LinearLayout android:id="@+id/rp_speed_tile" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="120" android:background="@drawable/tile_dark" android:orientation="vertical" android:gravity="center_vertical">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" android:gravity="center_vertical">
+<TextView android:id="@+id/rp_speed_label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:textStyle="bold" />
+<TextView android:id="@+id/rp_speed_avg_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:baselineAligned="false" android:gravity="bottom">
+<TextView android:id="@+id/rp_speed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" />
+<TextView android:id="@+id/rp_speed_unit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:layout_marginStart="6dp" />
+<TextView android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+<TextView android:id="@+id/rp_speed_avg" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" />
+</LinearLayout>
+</LinearLayout>
+<LinearLayout android:id="@+id/rp_row_power" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="164" android:layout_marginTop="6dp" android:orientation="vertical">
+<LinearLayout android:id="@+id/rp_power_tile" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/tile_dark" android:orientation="vertical" android:gravity="center_vertical">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" android:gravity="center_vertical">
+<TextView android:id="@+id/rp_power_label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:textStyle="bold" />
+<TextView android:id="@+id/rp_power_badge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:baselineAligned="false" android:gravity="bottom">
+<TextView android:id="@+id/rp_power" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" />
+<TextView android:id="@+id/rp_power_unit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:layout_marginStart="6dp" />
+<TextView android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+<TextView android:id="@+id/rp_power_sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" />
+</LinearLayout>
+<ImageView android:id="@+id/rp_power_bar" android:layout_width="match_parent" android:layout_height="10dp" android:layout_marginTop="4dp" android:scaleType="fitXY" android:importantForAccessibility="no" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false">
+<TextView android:id="@+id/rp_pz1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:maxLines="1" android:textStyle="bold" android:text="Z1" />
+<TextView android:id="@+id/rp_pz2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:maxLines="1" android:textStyle="bold" android:text="Z2" />
+<TextView android:id="@+id/rp_pz3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:maxLines="1" android:textStyle="bold" android:text="Z3" />
+<TextView android:id="@+id/rp_pz4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:maxLines="1" android:textStyle="bold" android:text="Z4" />
+<TextView android:id="@+id/rp_pz5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:maxLines="1" android:textStyle="bold" android:text="Z5" />
+<TextView android:id="@+id/rp_pz6" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:maxLines="1" android:textStyle="bold" android:text="Z6" />
+<TextView android:id="@+id/rp_pz7" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:maxLines="1" android:textStyle="bold" android:text="Z7" />
+</LinearLayout>
+</LinearLayout>
+</LinearLayout>
+<LinearLayout android:id="@+id/rp_row_hr" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="128" android:layout_marginTop="6dp" android:orientation="horizontal" android:baselineAligned="false">
+<LinearLayout android:id="@+id/rp_hr_tile" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="vertical">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" android:gravity="center_vertical">
+<TextView android:id="@+id/rp_hr_label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:textStyle="bold" />
+<TextView android:id="@+id/rp_hr_zone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:baselineAligned="false" android:gravity="bottom">
+<TextView android:id="@+id/rp_hr" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" />
+<TextView android:id="@+id/rp_hr_unit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:layout_marginStart="6dp" />
+
+</LinearLayout>
+<ImageView android:id="@+id/rp_hr_bar" android:layout_width="match_parent" android:layout_height="10dp" android:layout_marginTop="4dp" android:scaleType="fitXY" android:importantForAccessibility="no" />
+</LinearLayout>
+<LinearLayout android:id="@+id/rp_cad_tile" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="vertical" android:layout_marginStart="6dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" android:gravity="center_vertical">
+<TextView android:id="@+id/rp_cad_label" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="1" android:textStyle="bold" />
+<TextView android:id="@+id/rp_cad_avg" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:baselineAligned="false" android:gravity="bottom">
+<TextView android:id="@+id/rp_cad" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" />
+<TextView android:id="@+id/rp_cad_unit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:layout_marginStart="6dp" />
+
+</LinearLayout>
+</LinearLayout>
+</LinearLayout>
+<LinearLayout android:id="@+id/rp_row_grade" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="140" android:layout_marginTop="6dp" android:orientation="horizontal" android:baselineAligned="false">
+<LinearLayout android:id="@+id/rp_grade_tile" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="horizontal" android:baselineAligned="false">
+<LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical">
+<TextView android:id="@+id/rp_grade_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textStyle="bold" />
+<TextView android:id="@+id/rp_grade_hint" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:baselineAligned="false" android:gravity="bottom">
+<TextView android:id="@+id/rp_grade" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" />
+<TextView android:id="@+id/rp_grade_unit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:layout_marginStart="6dp" />
+
+</LinearLayout>
+</LinearLayout>
+<ImageView android:id="@+id/rp_grade_wedge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom" android:adjustViewBounds="true" android:scaleType="fitEnd" android:importantForAccessibility="no" />
+</LinearLayout>
+<LinearLayout android:id="@+id/rp_wind_tile" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="horizontal" android:baselineAligned="false" android:layout_marginStart="6dp">
+<ImageView android:id="@+id/rp_compass" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_vertical" android:adjustViewBounds="true" android:scaleType="fitCenter" />
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_gravity="center_vertical" android:layout_marginStart="8dp" android:orientation="vertical">
+<TextView android:id="@+id/rp_wind_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textStyle="bold" />
+<LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" android:gravity="bottom">
+<TextView android:id="@+id/rp_wind" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" />
+<TextView android:id="@+id/rp_wind_unit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:layout_marginStart="4dp" />
+</LinearLayout>
+<TextView android:id="@+id/rp_wind_rel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" />
+</LinearLayout>
+</LinearLayout>
+</LinearLayout>
+<LinearLayout android:id="@+id/rp_row_bottom" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="96" android:layout_marginTop="6dp" android:orientation="horizontal" android:baselineAligned="false">
+<LinearLayout android:id="@+id/rp_dist_tile" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="vertical">
+<TextView android:id="@+id/rp_dist_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textStyle="bold" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:baselineAligned="false" android:gravity="bottom">
+<TextView android:id="@+id/rp_dist" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" />
+<TextView android:id="@+id/rp_dist_unit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:layout_marginStart="6dp" />
+
+</LinearLayout>
+</LinearLayout>
+<LinearLayout android:id="@+id/rp_asc_tile" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="vertical" android:layout_marginStart="6dp">
+<TextView android:id="@+id/rp_asc_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textStyle="bold" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:baselineAligned="false" android:gravity="bottom">
+<TextView android:id="@+id/rp_asc" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" />
+<TextView android:id="@+id/rp_asc_unit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:layout_marginStart="6dp" />
+
+</LinearLayout>
+</LinearLayout>
+<LinearLayout android:id="@+id/rp_temp_tile" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="vertical" android:layout_marginStart="6dp">
+<TextView android:id="@+id/rp_temp_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textStyle="bold" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:baselineAligned="false" android:gravity="bottom">
+<TextView android:id="@+id/rp_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" />
+<TextView android:id="@+id/rp_temp_unit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:fontFamily="sans-serif-condensed" android:layout_marginStart="6dp" />
+
+</LinearLayout>
+</LinearLayout>
+</LinearLayout>
+</LinearLayout>

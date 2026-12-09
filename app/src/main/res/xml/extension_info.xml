@@ -26,4 +26,11 @@
         graphical="true"
         icon="@drawable/ic_rr"
         typeId="kompakt-mapa" />
+    <!-- grafické: hlavní jízdní stránka přes celou stránku -->
+    <DataType
+        description="@string/page_description"
+        displayName="@string/page_name"
+        graphical="true"
+        icon="@drawable/ic_rr"
+        typeId="jizdni-stranka" />
 </ExtensionInfo>

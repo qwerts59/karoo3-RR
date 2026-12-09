@@ -48,6 +48,7 @@ import kotlinx.coroutines.launch
  *  - **Datové pole** „RR údery“: kolik úderů se v jízdě zapsalo (kontrola, že záznam běží).
  *  - **Datové pole** „DFA α1“: živá hodnota z posledních 2 min úderů ([DfaDataType], výpočet [LiveDfa] = Velometry).
  *  - **Datové pole** „Velometry map strip“: kompaktní pole pod mapu ([CompactDataType]).
+ *  - **Datové pole** „Velometry ride page“: hlavní jízdní stránka přes celou stránku ([RidePageDataType]).
  *
  * Texty na Karoo jsou anglicky (rozhodnutí vlastníka 2026-12-09); komentáře a dokumentace česky.
  *
@@ -74,7 +75,7 @@ class RrExtension : KarooExtension(EXTENSION_ID, BuildConfig.VERSION_NAME) {
 
     @Volatile private var recording = false
 
-    override val types by lazy { listOf(RrBeatsDataType(extension), DfaDataType(extension), CompactDataType(extension)) }
+    override val types by lazy { listOf(RrBeatsDataType(extension), DfaDataType(extension), CompactDataType(extension), RidePageDataType(extension)) }
 
     override fun onCreate() {
         super.onCreate()
