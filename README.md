@@ -45,6 +45,21 @@ Polar H10 ──BLE (služba Heart Rate 0x180D, RR v 1/1024 s)──▶ rozší�
   nízký profil s čárkami po km (bez navigace skrytý, čísla pak dostanou celou výšku); od ~300 px výšky **vysoké** podle návrhu.
 - **Od 0.5.0 bez popisků:** hlavní stránka i nízké pole pod mapu mají místo popisků piktogramy vlevo a čísla co
   největší (autoSize), desetinná část menším písmem; jednotky vypuštěné (význam nese piktogram).
+- **Od 0.6.0 nový vzhled podle návrhu** (artefakt „Velometry RR – jízdní stránka Karoo“): **barvy zón výkonu, tepu
+  a sklonu jako Karoo** (paleta „Karoo“ z rozšíření Barberfish – Hammerhead barvy nezveřejňuje, ověřit na zařízení;
+  `rrcore/.../RideColors.kt`); čísla přes ~85 % výšky dlaždice (`Digits.kt` – záporný svislý okraj, ověřit na
+  zařízení). Hlavní stránka: jednotky malým písmem za číslem (km/h, W, °C) nebo nad ním (km, m, km/h větru), výkon se
+  sloupcem štítek zóny · % FTP, **W/kg** (váha z profilu Karoo), NP, průměr; „Zx“ nad tepem, průměrná kadence nad
+  kadencí, zbytek stoupání nad sklonem; kompas větru s tlustou šipkou barvou účinku (proti červeně, v zádech zeleně,
+  z boku žlutě). Dlouhé hodnoty bez desetin (≥ 100 km, sklon ≤ −10 %, stoupání nad 10 km). Pole pod mapu: řádek
+  rychlost / výkon / tep / kadence s piktogramy nahoře, pod ním sklon vedle profilu.
+- **Datové pole „Velometry trainer page“** (od 0.6.0, grafické, přes celou stránku): výkon 3 s se stejným sloupcem jako
+  hlavní stránka; **interval tréninku** – číslo kroku („interval 4/8“), čas do konce kroku, cíl (výkon v barvě zóny,
+  kadence), **náhled tréninku** a ukazatel výkonu vůči pásmu cíle; tep, kadence, čas jízdy a čas do konce tréninku.
+  karoo-ext celý plán tréninku nedává (jen aktuální krok, počet kroků, cíl a odpočty), proto se náhled **skládá
+  postupně** (`rrcore/.../WorkoutTrack.kt`): proběhlé kroky skutečnou délkou a cílem, budoucí jako šedé obdélníky se
+  zbývajícím časem tréninku rozděleným rovným dílem. Časy kroku v ms (ověřeno jiným rozšířením na zařízení), čas do
+  konce tréninku a čas jízdy v ms – neověřeno. Bez načteného tréninku „no workout“.
 - **Texty na Karoo jsou anglicky** (od 0.3.0, desetinná tečka); dokumentace a komentáře zůstávají česky.
 
 ### Proč developer pole v `record`, a ne zpráva `hrv`

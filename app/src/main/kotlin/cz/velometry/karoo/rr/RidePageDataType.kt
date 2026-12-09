@@ -1,16 +1,11 @@
 package cz.velometry.karoo.rr
 
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.RelativeSizeSpan
 import android.util.Log
-import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import io.hammerhead.karooext.extension.DataTypeImpl
@@ -26,13 +21,13 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
  * Datové pole „Velometry ride page“ – hlavní jízdní stránka přes celou stránku (návrh: artefakt „Velometry RR – jízdní
- * stránka Karoo“, deska Tmavý / Světlý motiv). Rychlost s průměrem, výkon 3 s se zónou, % FTP, NP a průměrem, tep se zónou,
+ * stránka Karoo“, deska Main / Light). Rychlost s průměrem, výkon 3 s se zónou, % FTP, W/kg, NP a průměrem, tep se zónou,
  * kadence s průměrem, sklon (se zbytkem stoupání při navigaci), vítr vůči směru jízdy, vzdálenost, nastoupáno, teplota.
+ * Barvy zón a sklonu jako Karoo ([RideColors]). Dlouhé hodnoty bez desetin (≥ 100 km, sklon ≤ −10 %, stoupání nad 10 km).
  *
  * Vítr: Karoo ho rozšířením nedává – stahuje se z Open-Meteo přes HTTP Karoo ([WindCache], poloha zaokrouhlená na ≈ 1 km,
  * jen když je pole zobrazené). Je to předpověď pro 10 m nad zemí, ne měření; bez spojení „–“.
@@ -52,13 +47,13 @@ class RidePageDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
         }
         val r = Renderer(context, config, preview = config.preview)
         scope.launch {
-            var last: Snap? = null
+            var last: List<Any?>? = null
             while (isActive) {
                 try {
-                    val sn = r.snap(live)
-                    if (sn != last) {
-                        emitter.updateView(r.render(sn))
-                        last = sn
+                    val k = r.key(live)
+                    if (k != last) {
+                        emitter.updateView(r.render(live))
+                        last = k
                     }
                 } catch (e: Exception) {
                     Log.e("VelometryRR", "ride page render", e)
@@ -70,161 +65,120 @@ class RidePageDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
     }
 
     private fun sample() = RideLive().apply {
-        speed = 32.4 / 3.6; avgSpeed = 28.9 / 3.6; power = 268.0; np = 241.0; avgPower = 212.0; ftp = 280
+        speed = 32.4 / 3.6; avgSpeed = 28.9 / 3.6; power = 268.0; np = 241.0; avgPower = 212.0; ftp = 280; weight = 74.0
         hr = 154.0; cadence = 88.0; avgCadence = 86.0; grade = 6.8; distance = 47_300.0; ascent = 812.0; temperature = 18.0
         powerZones = listOf(0 to 154, 155 to 210, 211 to 252, 253 to 294, 295 to 336, 337 to 420, 421 to 2500)
         hrZones = listOf(0 to 120, 121 to 140, 141 to 150, 151 to 165, 166 to 220)
     }
 
-    private data class Snap(
-        val speed: String, val avgSpeed: String,
-        val power: String, val pZone: Int?, val pZones: Int, val ftpPct: Int?, val powerSub: String,
-        val hr: String, val hZone: Int?, val hZones: Int,
-        val cad: String, val cadAvg: String,
-        val grade: String, val gradeV: Double?, val climb: String?,
-        val windSpeed: String, val windRel: Double?, val windText: String, val windKind: RelativeWind.Kind?,
-        val dist: String, val asc: String, val temp: String,
-    )
+    private class Renderer(ctx: Context, config: ViewConfig, private val preview: Boolean) {
+        private val st = PageStyle(ctx, config)
+        private val c = ctx
+        // výšky řádků v poměru návrhu (Main.dc.html): 127/173/135/148/101
+        private fun row(w: Int) = st.rowPx(w, 684, 5)
 
-    private class Renderer(private val ctx: Context, private val config: ViewConfig, private val preview: Boolean) {
-        private val light = (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_NO
-        private val ink = if (light) 0xFF111318.toInt() else 0xFFF4F5F7.toInt()
-        private val mute = if (light) 0xFF5B6170.toInt() else 0xFF9AA1AE.toInt()
-        private val line = if (light) 0xFFD5D8DE.toInt() else 0xFF2C3038.toInt()
-        private val windC = if (light) 0xFF1D4ED8.toInt() else 0xFF60A5FA.toInt()
-        private val tileRes = if (light) R.drawable.tile_light else R.drawable.tile_dark
-        // návrh 480 × 720 px; měřítko podle menšího z poměrů, ať se vše vejde
-        private val s = min(config.viewSize.first / 480f, config.viewSize.second / 720f)
+        /** Co se zobrazí – překresluje se jen při změně. */
+        fun key(l: RideLive): List<Any?> = listOf(
+            l.speed?.let { (it * 36).roundToInt() }, l.avgSpeed?.let { (it * 36).roundToInt() },
+            l.power?.roundToInt(), l.np?.roundToInt(), l.avgPower?.roundToInt(), l.ftp, l.weight, l.powerZones, l.hrZones,
+            l.hr?.roundToInt(), l.cadence?.roundToInt(), l.avgCadence?.roundToInt(), l.grade?.let { (it * 10).roundToInt() },
+            l.climbHint(), wind(l)?.let { listOf(it.speed.roundToInt(), (it.relative / 5).roundToInt()) },
+            l.distance?.let { (it / 100).roundToInt() }, l.ascent?.roundToInt(), l.temperature?.roundToInt(),
+        )
 
-        fun snap(l: RideLive): Snap {
-            val p = l.power
-            val pz = p?.let { RideColors.zoneIndex(it, l.powerZones) }
-            val h = l.hr
-            val hint = l.climbHint() as? ClimbHint.ToTop
-            val w = if (preview) RelativeWind.of(35.0, 14.0, 0.0) else l.wind()
-            return Snap(
-                speed = l.speed?.let { f1(it * 3.6) } ?: "–",
-                avgSpeed = l.avgSpeed?.let { f1(it * 3.6) } ?: "–",
-                power = p?.roundToInt()?.toString() ?: "–",
-                pZone = pz, pZones = l.powerZones.size,
-                ftpPct = if (p != null) l.ftp?.let { (p / it * 100).roundToInt() } else null,
-                powerSub = ctx.getString(R.string.page_power_sub, l.np?.roundToInt()?.toString() ?: "–", l.avgPower?.roundToInt()?.toString() ?: "–"),
-                hr = h?.roundToInt()?.toString() ?: "–",
-                hZone = h?.let { RideColors.zoneIndex(it, l.hrZones) }, hZones = l.hrZones.size,
-                cad = l.cadence?.roundToInt()?.toString() ?: "–",
-                cadAvg = ctx.getString(R.string.page_cad_avg, l.avgCadence?.roundToInt()?.toString() ?: "–"),
-                grade = l.grade?.let { f1(it) } ?: "–", gradeV = l.grade,
-                climb = hint?.let { hh -> hh.elevation?.let { ctx.getString(R.string.page_climb, km(hh.distance), it.roundToInt()) } ?: km(hh.distance) },
-                windSpeed = w?.speed?.roundToInt()?.toString() ?: "–",
-                windRel = w?.relative,
-                windText = when (w?.kind) {
-                    null -> ctx.getString(R.string.page_no_wind)
-                    RelativeWind.Kind.HEAD -> ctx.getString(R.string.page_headwind, w!!.headwind.roundToInt())
-                    RelativeWind.Kind.TAIL -> ctx.getString(R.string.page_tailwind, abs(w!!.headwind).roundToInt())
-                    RelativeWind.Kind.CROSS_LEFT -> ctx.getString(R.string.page_cross_left)
-                    RelativeWind.Kind.CROSS_RIGHT -> ctx.getString(R.string.page_cross_right)
-                    RelativeWind.Kind.CALM -> ctx.getString(R.string.page_calm)
-                },
-                windKind = w?.kind,
-                dist = l.distance?.let { f1(it / 1000) } ?: "–",
-                asc = l.ascent?.roundToInt()?.toString() ?: "–",
-                temp = l.temperature?.roundToInt()?.toString() ?: "–",
-            )
-        }
+        private fun wind(l: RideLive) = if (preview) RelativeWind.of(35.0, 14.0, 0.0) else l.wind()
 
-        fun render(sn: Snap): RemoteViews {
-            val v = RemoteViews(ctx.packageName, R.layout.ride_page)
-            v.setViewPadding(R.id.rp_root, px(6f), px(6f), px(6f), px(6f))
-            for (id in intArrayOf(R.id.rp_speed_tile, R.id.rp_power_tile, R.id.rp_hr_tile, R.id.rp_cad_tile, R.id.rp_grade_tile,
-                R.id.rp_wind_tile, R.id.rp_dist_tile, R.id.rp_asc_tile, R.id.rp_temp_tile)) {
-                v.setInt(id, "setBackgroundResource", tileRes)
-                v.setViewPadding(id, px(10f), px(6f), px(10f), px(6f))
-            }
-            // piktogramy místo popisků (popisky braly výšku číslům – přání vlastníka)
-            for (id in intArrayOf(R.id.rp_speed_icon, R.id.rp_power_icon, R.id.rp_hr_icon, R.id.rp_cad_icon, R.id.rp_grade_icon,
-                R.id.rp_dist_icon, R.id.rp_asc_icon, R.id.rp_temp_icon)) {
-                v.setInt(id, "setColorFilter", mute)
-            }
-            // čísla: velikost volí autoSize v rozvržení (co největší), desetinná část menší
-            num(v, R.id.rp_speed, sn.speed, ink)
-            t(v, R.id.rp_speed_avg_label, ctx.getString(R.string.page_avg), mute, 19f)
-            num(v, R.id.rp_speed_avg, sn.avgSpeed, mute)
+        fun render(l: RideLive): RemoteViews {
+            val v = RemoteViews(c.packageName, R.layout.ride_page)
+            val p6 = st.px(6f)
+            v.setViewPadding(R.id.rp_root, p6, p6, p6, p6)
+            val d = st.density
+
+            // rychlost + průměr
+            st.tile(v, R.id.rp_speed_tile)
+            st.icons(v, R.id.rp_speed_icon)
+            st.num(v, R.id.rp_speed, l.speed?.let { f1(it * 3.6) } ?: "–", st.ink, "km/h")
+            Digits.fill(v, R.id.rp_speed, row(127) - 2 * p6)
+            st.t(v, R.id.rp_speed_avg_label, c.getString(R.string.page_avg), st.mute, 18f)
+            st.num(v, R.id.rp_speed_avg, l.avgSpeed?.let { f1(it * 3.6) } ?: "–", st.ink)
+
             // výkon
-            val pz = sn.pZone
-            num(v, R.id.rp_power, sn.power, pz?.let { RideColors.power(it, light) } ?: ink)
-            t(v, R.id.rp_power_sub, sn.powerSub, mute, 21f)
-            if (pz != null) {
-                t(v, R.id.rp_power_badge, sn.ftpPct?.let { ctx.getString(R.string.page_badge, pz + 1, it) } ?: "Z${pz + 1}", 0xFF111318.toInt(), 21f)
-                v.setInt(R.id.rp_power_badge, "setBackgroundColor", RideColors.powerFill(pz))
-                v.setViewPadding(R.id.rp_power_badge, px(8f), px(2f), px(8f), px(2f))
-                v.setViewVisibility(R.id.rp_power_badge, View.VISIBLE)
-            } else {
-                v.setViewVisibility(R.id.rp_power_badge, View.INVISIBLE)
-            }
-            val nP = if (sn.pZones > 0) sn.pZones else 7
-            v.setImageViewBitmap(R.id.rp_power_bar, zoneBar(nP, pz) { RideColors.powerFill(it) })
-            // tep
-            val hz = sn.hZone
-            val hColor = hz?.let { RideColors.hr(it, sn.hZones, light) } ?: ink
-            num(v, R.id.rp_hr, sn.hr, hColor)
-            t(v, R.id.rp_hr_zone, hz?.let { "Z${it + 1}" } ?: "", hColor, 24f)
-            val nH = if (sn.hZones > 0) sn.hZones else 5
-            v.setImageViewBitmap(R.id.rp_hr_bar, zoneBar(nH, hz) { RideColors.hrFill(it, nH) })
-            // kadence
-            num(v, R.id.rp_cad, sn.cad, ink)
-            t(v, R.id.rp_cad_avg, sn.cadAvg, mute, 21f)
-            // sklon
-            val g = sn.gradeV
-            num(v, R.id.rp_grade, sn.grade, g?.let { RideColors.grade(it, light) } ?: ink)
-            v.setViewVisibility(R.id.rp_grade_hint, if (sn.climb == null) View.GONE else View.VISIBLE)
-            sn.climb?.let { t(v, R.id.rp_grade_hint, it, mute, 19f) }
+            st.power(v, PageStyle.PowerIds(R.id.rp_power_tile, R.id.rp_power_icon, R.id.rp_power, R.id.rp_power_badge,
+                R.id.rp_power_wkg, R.id.rp_power_np, R.id.rp_power_avg, R.id.rp_power_bar), l, row(173) - p6 - 14 * d)
+
+            // tep | kadence
+            st.hr(v, R.id.rp_hr_tile, R.id.rp_hr_icon, R.id.rp_hr, R.id.rp_hr_zone, R.id.rp_hr_bar, R.id.rp_hr_body, l,
+                row(135) - p6 - 14 * d - st.px(22f))
+            st.cadence(v, R.id.rp_cad_tile, R.id.rp_cad_icon, R.id.rp_cad, R.id.rp_cad_avg, l, row(135) - 2 * p6 - 28 * st.s)
+
+            // sklon: nad číslem zbytek stoupání (při navigaci), klín vpravo dole
+            st.tile(v, R.id.rp_grade_tile)
+            st.icons(v, R.id.rp_grade_icon)
+            val g = l.grade
+            st.num(v, R.id.rp_grade, g?.let { if (it <= -10) it.roundToInt().toString() else f1(it) } ?: "–",
+                g?.let { RideColors.grade(it, st.light) } ?: st.ink)
+            val hint = l.climbHint() as? ClimbHint.ToTop
+            val climb = hint?.let { hh -> hh.elevation?.let { c.getString(R.string.page_climb, km(hh.distance), it.roundToInt()) } ?: km(hh.distance) }
+            v.setViewVisibility(R.id.rp_grade_hint, if (climb == null) View.GONE else View.VISIBLE)
+            climb?.let { st.t(v, R.id.rp_grade_hint, it, st.ink, 24f) }
+            Digits.fill(v, R.id.rp_grade, row(148) - 2 * p6 - (if (climb == null) 0f else 28 * st.s))
             v.setImageViewBitmap(R.id.rp_grade_wedge, wedge(g))
-            // vítr
-            v.setImageViewBitmap(R.id.rp_compass, compass(sn.windRel))
-            num(v, R.id.rp_wind, sn.windSpeed, ink)
-            t(v, R.id.rp_wind_rel, sn.windText, if (sn.windKind == null) mute else windC, 19f)
-            // spodní řádek
-            num(v, R.id.rp_dist, sn.dist, ink)
-            num(v, R.id.rp_asc, sn.asc, ink)
-            num(v, R.id.rp_temp, sn.temp, ink)
+
+            // vítr: kompas s šipkou barvou podle účinku, km/h nad číslem, slovně pod ním
+            st.tile(v, R.id.rp_wind_tile)
+            v.setViewPadding(R.id.rp_wind_tile, st.px(6f), p6, st.px(10f), p6)
+            val w = wind(l)
+            val wc = when (w?.kind) {
+                null -> st.mute
+                RelativeWind.Kind.HEAD -> RideColors.windHead(st.light)
+                RelativeWind.Kind.TAIL -> RideColors.windTail(st.light)
+                RelativeWind.Kind.CROSS_LEFT, RelativeWind.Kind.CROSS_RIGHT -> RideColors.windCross(st.light)
+                RelativeWind.Kind.CALM -> st.ink
+            }
+            v.setImageViewBitmap(R.id.rp_compass, compass(w?.relative, wc))
+            st.t(v, R.id.rp_wind_unit, "km/h", st.ink, 18f)
+            st.num(v, R.id.rp_wind, w?.speed?.roundToInt()?.toString() ?: "–", st.ink)
+            Digits.fill(v, R.id.rp_wind, row(148) - 2 * p6 - 44 * st.s)
+            val wt = when (w?.kind) {
+                null -> c.getString(R.string.page_no_wind)
+                RelativeWind.Kind.HEAD -> c.getString(R.string.page_headwind, w!!.headwind.roundToInt())
+                RelativeWind.Kind.TAIL -> c.getString(R.string.page_tailwind, abs(w!!.headwind).roundToInt())
+                RelativeWind.Kind.CROSS_LEFT -> c.getString(R.string.page_cross_left)
+                RelativeWind.Kind.CROSS_RIGHT -> c.getString(R.string.page_cross_right)
+                RelativeWind.Kind.CALM -> c.getString(R.string.page_calm)
+            }
+            st.t(v, R.id.rp_wind_rel, wt, wc, 18f)
+
+            // spodní řádek: jednotka nad číslem (km, m), teplota s °C za číslem
+            val bottomPx = row(101) - 2 * p6 - st.px(18f)
+            val dist = l.distance?.let { it / 1000 }?.let { if (it >= 100) it.roundToInt().toString() else f1(it) } ?: "–"
+            bottom(v, R.id.rp_dist_tile, R.id.rp_dist_icon, R.id.rp_dist_unit, R.id.rp_dist_body, R.id.rp_dist, "km", dist, null, bottomPx)
+            bottom(v, R.id.rp_asc_tile, R.id.rp_asc_icon, R.id.rp_asc_unit, R.id.rp_asc_body, R.id.rp_asc, "m",
+                l.ascent?.roundToInt()?.toString() ?: "–", null, bottomPx)
+            bottom(v, R.id.rp_temp_tile, R.id.rp_temp_icon, R.id.rp_temp_unit, R.id.rp_temp_body, R.id.rp_temp, "",
+                l.temperature?.roundToInt()?.toString() ?: "–", "°C", bottomPx)
             return v
         }
 
-        /** Číslo bez nastavení velikosti (autoSize); desetinná část menší, ať celé číslo může být větší. */
-        private fun num(v: RemoteViews, id: Int, value: String, color: Int) {
-            val i = value.indexOf('.')
-            v.setTextViewText(id, if (i < 0) value else SpannableString(value).apply {
-                setSpan(RelativeSizeSpan(0.6f), i, value.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            })
-            v.setTextColor(id, color)
-        }
-
-        /** Pruh zón: aktivní zóna plnou barvou, ostatní tlumeně (jako návrh). */
-        private fun zoneBar(n: Int, active: Int?, color: (Int) -> Int): Bitmap {
-            val w = 280
-            val h = 12
-            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            val c = Canvas(bmp)
-            val p = Paint(Paint.ANTI_ALIAS_FLAG)
-            val seg = w.toFloat() / n
-            for (i in 0 until n) {
-                p.color = color(i)
-                p.alpha = if (i == active) 255 else 77
-                val top = if (i == active) 0f else 3f
-                c.drawRoundRect(i * seg + 1.5f, top, (i + 1) * seg - 1.5f, h.toFloat(), 3f, 3f, p)
-            }
-            return bmp
+        private fun bottom(v: RemoteViews, tile: Int, icon: Int, unitId: Int, body: Int, id: Int, top: String, value: String, unit: String?, numPx: Float) {
+            st.tile(v, tile)
+            v.setViewPadding(tile, st.px(6f), st.px(4f), st.px(6f), st.px(6f))
+            st.icons(v, icon)
+            st.t(v, unitId, top, st.ink, 18f)
+            v.setViewPadding(body, 0, st.px(18f), 0, 0)
+            st.num(v, id, value, st.ink, unit, 0.28f)
+            Digits.fill(v, id, numPx)
         }
 
         /** Klín sklonu: přepona pod úhlem podle sklonu (zvýrazněno), výplň barvou sklonu. */
         private fun wedge(g: Double?): Bitmap {
-            val w = px(80f).coerceAtLeast(8)
-            val h = px(56f).coerceAtLeast(6)
+            val w = st.px(72f).coerceAtLeast(8)
+            val h = st.px(48f).coerceAtLeast(6)
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             if (g == null) return bmp
-            val c = Canvas(bmp)
+            val cv = Canvas(bmp)
             val col = RideColors.gradeFill(g)
-            // výška klínu: 0–15 % na celou výšku (stejný vzhled jako návrh při ~7 %); z kopce zrcadlově
+            // výška klínu: 0–15 % na celou výšku; z kopce zrcadlově
             val frac = (abs(g) / 15.0).coerceIn(0.05, 1.0).toFloat()
             val top = h - h * frac
             val path = Path()
@@ -234,52 +188,51 @@ class RidePageDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
             val p = Paint(Paint.ANTI_ALIAS_FLAG)
             p.color = col
             p.alpha = 56
-            c.drawPath(path, p)
+            cv.drawPath(path, p)
             p.alpha = 255
-            p.strokeWidth = 4f * s
+            p.strokeWidth = 4f * st.s
             p.strokeCap = Paint.Cap.ROUND
-            if (g >= 0) c.drawLine(2f, h - 2f, w.toFloat(), top, p) else c.drawLine(0f, top, w - 2f, h - 2f, p)
+            if (g >= 0) cv.drawLine(2f, h - 2f, w.toFloat(), top, p) else cv.drawLine(0f, top, w - 2f, h - 2f, p)
             return bmp
         }
 
-        /** Kompas vůči jezdci: šipka jezdce nahoru, modrá šipka větru z okraje směrem dovnitř (odkud fouká). */
-        private fun compass(rel: Double?): Bitmap {
-            val d = px(64f).coerceAtLeast(16)
-            val bmp = Bitmap.createBitmap(d, d, Bitmap.Config.ARGB_8888)
-            val c = Canvas(bmp)
-            val k = d / 84f
-            c.scale(k, k)
+        /** Kompas vůči jezdci: šipka jezdce nahoru, silná šipka větru z okraje dovnitř (odkud fouká) barvou účinku. */
+        private fun compass(rel: Double?, color: Int): Bitmap {
+            val dd = st.px(116f).coerceAtLeast(16)
+            val bmp = Bitmap.createBitmap(dd, dd, Bitmap.Config.ARGB_8888)
+            val cv = Canvas(bmp)
+            val k = dd / 84f
+            cv.scale(k, k)
             val p = Paint(Paint.ANTI_ALIAS_FLAG)
             p.style = Paint.Style.STROKE
-            p.strokeWidth = 2f
-            p.color = line
-            c.drawCircle(42f, 42f, 39f, p)
+            p.strokeWidth = 3f
+            p.color = st.line
+            cv.drawCircle(42f, 42f, 39f, p)
             p.style = Paint.Style.FILL
-            p.color = mute
-            val rider = Path().apply { moveTo(42f, 30f); lineTo(50f, 52f); lineTo(42f, 47f); lineTo(34f, 52f); close() }
-            c.drawPath(rider, p)
+            p.color = st.mute
+            cv.drawPath(Path().apply { moveTo(42f, 34f); lineTo(48f, 50f); lineTo(42f, 46f); lineTo(36f, 50f); close() }, p)
             if (rel != null) {
-                c.save()
-                c.rotate(rel.toFloat(), 42f, 42f)
-                p.color = windC
-                p.strokeWidth = 4f
+                cv.save()
+                cv.rotate(rel.toFloat(), 42f, 42f)
+                p.color = color
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 9f
                 p.strokeCap = Paint.Cap.ROUND
-                c.drawLine(42f, 4f, 42f, 22f, p)
-                val head = Path().apply { moveTo(34f, 18f); lineTo(42f, 29f); lineTo(50f, 18f); close() }
-                c.drawPath(head, p)
-                c.restore()
+                cv.drawLine(42f, 4f, 42f, 24f, p)
+                p.style = Paint.Style.FILL_AND_STROKE
+                p.strokeWidth = 3f
+                p.strokeJoin = Paint.Join.ROUND
+                cv.drawPath(Path().apply { moveTo(28f, 20f); lineTo(42f, 37f); lineTo(56f, 20f); close() }, p)
+                cv.restore()
             }
             return bmp
         }
 
-        private fun t(v: RemoteViews, id: Int, value: String, color: Int, sizePx: Float) {
-            v.setTextViewText(id, value)
-            v.setTextColor(id, color)
-            v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_PX, sizePx * s)
-        }
-
-        private fun px(x: Float) = (x * s).roundToInt()
         private fun f1(x: Double) = String.format(EN, "%.1f", x)
-        private fun km(m: Double) = if (m < 1000) "${(m / 10).roundToInt() * 10} m" else String.format(EN, "%.1f km", m / 1000)
+        private fun km(m: Double) = when {
+            m < 1000 -> "${(m / 10).roundToInt() * 10} m"
+            m > 10_000 -> "${(m / 1000).roundToInt()} km"
+            else -> String.format(EN, "%.1f km", m / 1000)
+        }
     }
 }

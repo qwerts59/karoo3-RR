@@ -103,6 +103,7 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
         private val light = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_NO
         private val ink = if (light) 0xFF111318.toInt() else 0xFFF4F5F7.toInt()
         private val mute = if (light) 0xFF5B6170.toInt() else 0xFF9AA1AE.toInt()
+        private val iconC = if (light) 0xFF3A3F4A.toInt() else 0xFFC9CED8.toInt()
         private val tileRes = if (light) R.drawable.tile_light else R.drawable.tile_dark
         // Návrh je kreslený pro šířku 480 px. Stránka Map dá poli na Karoo 3 jen ~čtvrtinu displeje (vlastní pole
         // Karoo tam jsou v jednom řádku a pod nimi tenký profil) – pak nízká varianta compact_short.xml: pět hodnot
@@ -167,9 +168,9 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
                 text(v, id, null, mute, labelSize)
             }
             text(v, R.id.cf_climb, null, mute, if (tall) 17f else 14f)
-            // nízká varianta: piktogramy místo popisků (popisky braly výšku číslům – přání vlastníka)
+            // nízká varianta: piktogramy místo popisků (popisky braly výšku číslům – přání vlastníka), světlé, ať jdou vidět
             if (!tall) for (id in intArrayOf(R.id.speed_icon, R.id.power_icon, R.id.hr_icon, R.id.cad_icon, R.id.grade_icon)) {
-                v.setInt(id, "setColorFilter", mute)
+                v.setInt(id, "setColorFilter", iconC)
             }
             // velké hodnoty
             text(v, R.id.speed_value, sn.speed, ink, bigSize)
@@ -188,6 +189,17 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
             // nízká varianta: desetinná část sklonu menší – celé číslo dostane víc místa (přání vlastníka)
             if (!tall && sn.grade.contains('.')) v.setTextViewText(R.id.grade_value, decimalsSmall(sn.grade))
             if (tall) text(v, R.id.grade_unit, null, mute, 22f)
+            if (!tall) {
+                // zóna jen barvou čísla – proužky pod čísly v nízké variantě nejsou (návrh proposal 2)
+                for (id in intArrayOf(R.id.speed_strip, R.id.power_strip, R.id.hr_strip)) v.setViewVisibility(id, View.GONE)
+                // čísla přes výšku dlaždice: řádek 1 = 98 dílů, řádek 2 = 80 dílů z výšky bez okrajů (rozvržení)
+                val inner = config.viewSize.second - 2 * px(2f) - 2 * density
+                val icon = 14 * density
+                val row1 = inner * 98f / 178f - 2 * tilePadV - icon
+                val row2 = inner * 80f / 178f - 2 * tilePadV - icon
+                for (id in intArrayOf(R.id.speed_value, R.id.power_value, R.id.hr_value, R.id.cad_value)) Digits.fill(v, id, row1)
+                Digits.fill(v, R.id.grade_value, row2)
+            }
             // profil
             if (!tall && sn.bins == null) {
                 v.setViewVisibility(R.id.cf_profile_tile, View.GONE)

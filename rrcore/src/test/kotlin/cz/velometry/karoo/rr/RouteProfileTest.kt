@@ -81,6 +81,11 @@ class RouteProfileTest {
         assertEquals(0, RideColors.zoneIndex(0.0, zones))
         assertEquals(6, RideColors.zoneIndex(5000.0, zones))
         assertNull(RideColors.zoneIndex(100.0, emptyList()))
-        assertTrue(RideColors.grade(6.8) == 0xFFF97316.toInt())
+        assertTrue(RideColors.grade(6.8) == 0xFFF0D800.toInt())
+        assertTrue(RideColors.grade(18.0) == 0xFFFC5C61.toInt())
+        assertEquals(null, RideColors.gradeBand(-3.0))
+        assertEquals(6, RideColors.gradeBand(20.0))
+        // tep Z5 = červená jako výkon Z6
+        assertEquals(RideColors.power(5), RideColors.hr(4, 5))
     }
 }

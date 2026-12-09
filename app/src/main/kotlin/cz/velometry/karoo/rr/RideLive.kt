@@ -47,6 +47,19 @@ class RideLive {
     @Volatile var powerZones: List<Pair<Int, Int>> = emptyList()
     @Volatile var hrZones: List<Pair<Int, Int>> = emptyList()
     @Volatile var ftp: Int? = null
+    /** Váha jezdce z profilu Karoo (kg) – pro W/kg; bez zadané váhy null. */
+    @Volatile var weight: Double? = null
+
+    // trénink (jen trenažérová stránka, [subscribeWorkout]); časy v ms
+    @Volatile var elapsed: Double? = null
+    @Volatile var workoutStep: Int? = null
+    @Volatile var workoutSteps: Int = 0
+    @Volatile var stepRemain: Double? = null
+    @Volatile var workoutRemain: Double? = null
+    @Volatile var targetW: Double? = null
+    @Volatile var targetMinW: Double? = null
+    @Volatile var targetMaxW: Double? = null
+    @Volatile var targetCadence: Double? = null
 
     /** Vzdálenost podél trasy = délka trasy − vzdálenost do cíle (jen na trase). */
     val along: Double? get() = routeLength?.let { len -> toDestination?.let { len - it } }
@@ -58,6 +71,35 @@ class RideLive {
         val w = WindCache.current() ?: return null
         val h = heading ?: return null
         return RelativeWind.of(w.second, w.first, h)
+    }
+
+    /**
+     * Odběr tréninku od Karoo: číslo kroku (od 0) a počet kroků, čas do konce kroku a tréninku (ms – u kroku ověřeno na
+     * zařízení rozšířením karoo-maverick-hud), cíl výkonu a kadence aktuálního kroku, čas jízdy bez pauz (ms).
+     * Počet kroků Karoo posílá nenulový jen s načteným tréninkem. Cíl 0 = krok bez cíle → null. Navíc NP, průměrný
+     * výkon a kadence.
+     */
+    fun subscribeWorkout(scope: CoroutineScope, karoo: KarooSystemService) {
+        fun dp(type: String, set: (Map<String, Double>?) -> Unit) = scope.launch {
+            karoo.streamDataFlow(type).collect { s -> set((s as? StreamState.Streaming)?.dataPoint?.values) }
+        }
+        dp(DataType.Type.ELAPSED_TIME) { elapsed = it?.get(DataType.Field.ELAPSED_TIME) }
+        // souhrny jízdy pro blok výkonu a kadenci (stránka trenažéru bere základ ze subscribe(full = false))
+        dp(DataType.Type.NORMALIZED_POWER) { np = it?.get(DataType.Field.NORMALIZED_POWER) }
+        dp(DataType.Type.AVERAGE_POWER) { avgPower = it?.get(DataType.Field.AVERAGE_POWER) }
+        dp(DataType.Type.AVERAGE_CADENCE) { avgCadence = it?.get(DataType.Field.AVERAGE_CADENCE) }
+        dp(DataType.Type.WORKOUT_INTERVAL_COUNT) {
+            workoutSteps = it?.get(DataType.Field.WORKOUT_STEP_COUNT)?.toInt() ?: 0
+            workoutStep = it?.get(DataType.Field.WORKOUT_CURRENT_STEP)?.toInt()
+        }
+        dp(DataType.Type.WORKOUT_REMAINING_INTERVAL_DURATION) { stepRemain = it?.get(DataType.Field.WORKOUT_TIME_TO_STEP_FINISH) }
+        dp(DataType.Type.WORKOUT_REMAINING_TOTAL_DURATION) { workoutRemain = it?.get(DataType.Field.WORKOUT_REMAINING_TIME) }
+        dp(DataType.Type.WORKOUT_POWER_TARGET) {
+            targetW = it?.get(DataType.Field.WORKOUT_TARGET_VALUE)?.takeIf { v -> v > 0 }
+            targetMinW = it?.get(DataType.Field.WORKOUT_TARGET_MIN_VALUE)?.takeIf { v -> v > 0 }
+            targetMaxW = it?.get(DataType.Field.WORKOUT_TARGET_MAX_VALUE)?.takeIf { v -> v > 0 }
+        }
+        dp(DataType.Type.WORKOUT_CADENCE_TARGET) { targetCadence = it?.get(DataType.Field.WORKOUT_TARGET_VALUE)?.takeIf { v -> v > 0 } }
     }
 
     /** Odběr dat od Karoo; `basic` = jen hodnoty pole pod mapu, jinak i souhrny jízdy, poloha a vítr. */
@@ -119,6 +161,7 @@ class RideLive {
                 powerZones = u.powerZones.map { it.min to it.max }
                 hrZones = u.heartRateZones.map { it.min to it.max }
                 ftp = u.ftp.takeIf { it > 0 }
+                weight = u.weight.toDouble().takeIf { it > 20.0 }
             }
         }
     }

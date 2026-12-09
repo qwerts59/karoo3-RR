@@ -33,4 +33,11 @@
         graphical="true"
         icon="@drawable/ic_rr"
         typeId="jizdni-stranka" />
+    <!-- grafické: trenažérová stránka přes celou stránku (výkon, interval tréninku s náhledem, tep, kadence) -->
+    <DataType
+        description="@string/trainer_description"
+        displayName="@string/trainer_name"
+        graphical="true"
+        icon="@drawable/ic_rr"
+        typeId="trenazer" />
 </ExtensionInfo>
