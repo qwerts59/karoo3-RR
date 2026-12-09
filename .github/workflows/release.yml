@@ -31,7 +31,14 @@ jobs:
         run: |
           echo "$KAROO_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/karoo.jks"
           echo "KAROO_KEYSTORE=$RUNNER_TEMP/karoo.jks" >> "$GITHUB_ENV"
-      - run: ./gradlew --no-daemon :rrcore:test :app:assembleRelease
+      # Maven Central občas runnerům GitHubu vrací 429 (Too Many Requests) – až 3 pokusy s pauzou
+      - name: Sestavení
+        run: |
+          for i in 1 2 3; do
+            ./gradlew --no-daemon :rrcore:test :app:assembleRelease && exit 0
+            echo "Pokus $i selhal, další za $((i * 60)) s"; sleep $((i * 60))
+          done
+          exit 1
       - name: Verze
         id: v
         run: |
