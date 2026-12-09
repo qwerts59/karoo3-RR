@@ -118,7 +118,8 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
             val showProfile = profile != null && along != null && l.onRoute
             val hint = if (along != null && l.onRoute) ClimbHint.of(along, l.climbs, profile) else null
             return Snapshot(
-                speed = l.speed?.let { fmt1(it * 3.6) } ?: "–",
+                // celé km/h – desetinné místo by v úzké dlaždici zbytečně zmenšilo písmo (přání vlastníka)
+                speed = l.speed?.let { (it * 3.6).roundToInt().toString() } ?: "–",
                 power = p?.roundToInt()?.toString() ?: "–",
                 powerZone = p?.let { RideColors.zoneIndex(it, l.powerZones) },
                 hr = h?.roundToInt()?.toString() ?: "–",
