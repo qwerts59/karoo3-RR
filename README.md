@@ -60,9 +60,12 @@ Polar H10 ──BLE (služba Heart Rate 0x180D, RR v 1/1024 s)──▶ rozší�
   hlavní stránka; **interval tréninku** – číslo kroku („interval 4/8“), čas do konce kroku, cíl (výkon v barvě zóny,
   kadence), **náhled tréninku** a ukazatel výkonu vůči pásmu cíle; tep, kadence, čas jízdy a čas do konce tréninku.
   karoo-ext celý plán tréninku nedává (jen aktuální krok, počet kroků, cíl a odpočty), proto se náhled **skládá
-  postupně** (`rrcore/.../WorkoutTrack.kt`): proběhlé kroky skutečnou délkou a cílem, budoucí jako šedé obdélníky se
-  zbývajícím časem tréninku rozděleným rovným dílem. Časy kroku v ms (ověřeno jiným rozšířením na zařízení), čas do
-  konce tréninku a čas jízdy v ms – neověřeno. Bez načteného tréninku „no workout“.
+  postupně** (`rrcore/.../WorkoutTrack.kt`): proběhlé kroky skutečnou délkou a cílem, aktuální krok,
+  a **od 0.6.3 celý zbytek tréninku jako jeden šedý blok** (dřív vymyšlené stejné kroky). Časy kroku v ms (ověřeno
+  jiným rozšířením na zařízení). **Od 0.6.3 odpočítává „left“ rozšíření samo:** Karoo pošle zbývající čas tréninku
+  jen jednou na začátku a dál ho neaktualizuje (na zařízení stálo 55:00), takže se od něj odečítá uběhnutý čas kroků
+  podle jejich odpočtu; nový celkový čas (jiný trénink) odpočet vynuluje. Chování při pauze tréninku neověřeno.
+  Bez načteného tréninku „no workout“.
 - **Texty na Karoo jsou anglicky** (od 0.3.0, desetinná tečka); dokumentace a komentáře zůstávají česky.
 
 ### Proč developer pole v `record`, a ne zpráva `hrv`

@@ -8,10 +8,14 @@ package cz.velometry.karoo.rr
  * - kroky, které už proběhly (a jsme je viděli), mají skutečnou délku a cíl;
  * - aktuální krok má délku = čas do konce kroku při prvním pozorování + nic víc (přišli-li jsme uprostřed kroku, je
  *   kratší, než byl v plánu – lepší než vymýšlet);
- * - budoucí kroky cíl nemají (šedé), jejich délky jsou zbývající čas tréninku po aktuálním kroku rozdělený rovným dílem
- *   – je to odhad, kreslí se jen jako šedé obdélníky;
+ * - budoucí kroky neznáme vůbec (cíl ani délky) – kreslí se jako jeden šedý blok o délce zbytku tréninku, bez
+ *   vymyšleného dělení na kroky;
  * - kroky před prvním pozorováním (rozšíření spuštěné uprostřed tréninku) mají průměrnou délku známých kroků, šedě.
  * Pauza čas kroku nezastaví falešně: postup v kroku se bere z odpočtu Karoo, ne z hodin.
+ *
+ * Čas do konce tréninku Karoo pošle na začátku, ale pak ho neaktualizuje (na zařízení 2026-12-09: po 3 min jízdy stále
+ * 55:00). Proto [left] = poslední poslaná hodnota − postup tréninku od ní; postup = úbytek odpočtu kroku (při přechodu
+ * na další krok i zbytek předchozího). Pošle-li Karoo novou hodnotu, platí ona.
  */
 class WorkoutTrack {
     enum class State { PAST, CURRENT, FUTURE }
@@ -28,7 +32,8 @@ class WorkoutTrack {
     private var current = -1
     private var currentFirstRemain = 0.0
     private var currentRemain = 0.0
-    private var totalRemain: Double? = null
+    private var anchorTotal: Double? = null
+    private var progress = 0.0
 
     /**
      * Nové hodnoty od Karoo. [step] od 0, [stepCount] > 0 jen při načteném tréninku; [stepRemainMs] = čas do konce kroku,
@@ -45,6 +50,13 @@ class WorkoutTrack {
             count = stepCount
         }
         val remain = (stepRemainMs ?: 0.0).coerceAtLeast(0.0)
+        // postup tréninku od poslední poslané hodnoty zbytku: v témže kroku úbytek odpočtu, při přechodu zbytek kroku
+        if (current >= 0) progress += if (step == current) (currentRemain - remain).coerceAtLeast(0.0) else currentRemain
+        val tot = totalRemainMs?.takeIf { it >= 0 }
+        if (tot != null && tot != anchorTotal) {
+            anchorTotal = tot
+            progress = 0.0
+        }
         if (step != current) {
             // předchozí krok skončil: jeho délka = co z něj uběhlo podle odpočtu
             if (current >= 0) steps[current]?.let { it.durMs = (currentFirstRemain - currentRemain).coerceAtLeast(0.0) }
@@ -58,7 +70,12 @@ class WorkoutTrack {
             s.durMs = currentFirstRemain
             if (targetW != null) s.target = targetW
         }
-        totalRemain = totalRemainMs?.takeIf { it >= 0 }
+    }
+
+    /** Čas do konce tréninku (ms) – viz hlavička; nikdy méně než zbytek aktuálního kroku. Null bez tréninku / hodnoty. */
+    fun left(): Double? {
+        if (count <= 0 || current < 0) return null
+        return anchorTotal?.let { (it - progress).coerceAtLeast(currentRemain) }
     }
 
     fun reset() {
@@ -67,7 +84,8 @@ class WorkoutTrack {
         current = -1
         currentFirstRemain = 0.0
         currentRemain = 0.0
-        totalRemain = null
+        anchorTotal = null
+        progress = 0.0
     }
 
     /** Náhled, nebo null bez načteného tréninku. */
@@ -76,31 +94,20 @@ class WorkoutTrack {
         val known = steps.values.map { it.durMs }.filter { it > 0 }
         val avg = if (known.isEmpty()) 60_000.0 else known.average()
         val futureN = count - current - 1
-        // zbývající čas po aktuálním kroku; jednotky ověřit: je-li celkový zbytek menší než zbytek kroku, posílá Karoo
-        // nejspíš sekundy
-        val tr = totalRemain?.let { if (it < currentRemain && it * 1000 >= currentRemain) it * 1000 else it }
-        val futureEach = if (futureN <= 0) 0.0 else tr?.let { (it - currentRemain) / futureN }?.takeIf { it > 0 } ?: avg
-        val durs = (0 until count).map { i ->
-            when {
-                i < current -> steps[i]?.durMs?.takeIf { it > 0 } ?: avg
-                i == current -> steps[i]?.durMs?.takeIf { it > 0 } ?: avg
-                else -> futureEach
-            }
-        }
-        val total = durs.sum().takeIf { it > 0 } ?: return null
+        // zbytek tréninku po aktuálním kroku jako jeden blok; bez údaje odhad průměrnou délkou známých kroků
+        val future = if (futureN <= 0) 0.0 else left()?.let { it - currentRemain }?.takeIf { it > 0 } ?: (avg * futureN)
+        val durs = (0..current).map { i -> steps[i]?.durMs?.takeIf { it > 0 } ?: avg }
+        val total = durs.sum() + future
+        if (total <= 0) return null
         var acc = 0.0
         var pos = 0.0
         val bars = durs.mapIndexed { i, d ->
-            val state = when {
-                i < current -> State.PAST
-                i == current -> State.CURRENT
-                else -> State.FUTURE
-            }
+            val state = if (i < current) State.PAST else State.CURRENT
             if (i == current) pos = (acc + (d - currentRemain).coerceIn(0.0, d)) / total
-            val b = Bar(acc / total, d / total, if (state == State.FUTURE) null else steps[i]?.target, state)
+            val b = Bar(acc / total, d / total, steps[i]?.target, state)
             acc += d
             b
-        }
+        } + (if (future > 0) listOf(Bar(acc / total, future / total, null, State.FUTURE)) else emptyList())
         return View(bars, pos)
     }
 }

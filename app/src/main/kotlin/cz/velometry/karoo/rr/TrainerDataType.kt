@@ -49,9 +49,11 @@ class TrainerDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
                 try {
                     if (!config.preview) track.update(live.workoutStep, live.workoutSteps, live.stepRemain, live.workoutRemain, live.targetW)
                     val view = track.view()
-                    val k = r.key(live, view)
+                    // čas do konce tréninku odpočítává WorkoutTrack – Karoo ho po startu neaktualizuje
+                    val left = track.left()
+                    val k = r.key(live, view, left)
                     if (k != last) {
-                        emitter.updateView(r.render(live, view))
+                        emitter.updateView(r.render(live, view, left))
                         last = k
                     }
                 } catch (e: Exception) {
@@ -93,14 +95,14 @@ class TrainerDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
         // výšky řádků v poměru návrhu (Trainer.dc.html): 220/236/140/84
         private fun row(w: Int) = st.rowPx(w, 680, 4)
 
-        fun key(l: RideLive, view: WorkoutTrack.View?): List<Any?> = listOf(
+        fun key(l: RideLive, view: WorkoutTrack.View?, left: Double?): List<Any?> = listOf(
             l.power?.roundToInt(), l.np?.roundToInt(), l.avgPower?.roundToInt(), l.ftp, l.weight, l.powerZones, l.hrZones,
             l.hr?.roundToInt(), l.cadence?.roundToInt(), l.avgCadence?.roundToInt(), l.elapsed?.let { (it / 1000).toLong() },
-            l.workoutStep, l.workoutSteps, l.stepRemain?.let { (it / 1000).toLong() }, l.workoutRemain?.let { (it / 1000).toLong() },
+            l.workoutStep, l.workoutSteps, l.stepRemain?.let { (it / 1000).toLong() }, left?.let { (it / 1000).toLong() },
             l.targetW, l.targetMinW, l.targetMaxW, l.targetCadence, view, dfa(preview),
         )
 
-        fun render(l: RideLive, view: WorkoutTrack.View?): RemoteViews {
+        fun render(l: RideLive, view: WorkoutTrack.View?, left: Double?): RemoteViews {
             val v = RemoteViews(c.packageName, R.layout.trainer_page)
             val p6 = st.px(6f)
             v.setViewPadding(R.id.rt_root, p6, p6, p6, p6)
@@ -117,7 +119,7 @@ class TrainerDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
             bottom(v, R.id.rt_time_tile, R.id.rt_time_icon, R.id.rt_time_unit, R.id.rt_time_body, R.id.rt_time,
                 c.getString(R.string.trainer_time), l.elapsed?.let { hms(it) } ?: "–", bottomPx)
             bottom(v, R.id.rt_left_tile, R.id.rt_left_icon, R.id.rt_left_unit, R.id.rt_left_body, R.id.rt_left,
-                c.getString(R.string.trainer_left), if (l.workoutSteps > 0) l.workoutRemain?.let { hms(it) } ?: "–" else "–", bottomPx)
+                c.getString(R.string.trainer_left), left?.let { hms(it) } ?: "–", bottomPx)
             return v
         }
 
@@ -166,7 +168,8 @@ class TrainerDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
 
         /**
          * Náhled tréninku: šířka = délka kroku, výška = cílový výkon (do 120 % FTP), barva = zóna cíle. Proběhlé kroky
-         * tlumeně, aktuální plně s obrysem, budoucí (cíl neznáme) šedé nízké; bílá svislá čára = kde v tréninku jsem.
+         * tlumeně, aktuální plně s obrysem, zbytek tréninku (kroky neznáme) jeden šedý nízký blok; bílá svislá čára = kde
+         * v tréninku jsem.
          */
         private fun graph(view: WorkoutTrack.View?, l: RideLive): Bitmap {
             val w = graphW
