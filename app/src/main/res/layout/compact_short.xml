@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pole pod mapu – nízká varianta (stránka Map dá poli na Karoo 3 jen ~čtvrtinu displeje): pět hodnot v jednom řádku
+     jako vestavěná pole Karoo a pod nimi nízký profil dalších 5 km. Stejná id jako compact_view.xml, vykresluje
+     CompactDataType. Jen prvky povolené v RemoteViews (LinearLayout, FrameLayout, TextView, ImageView). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cf_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+  <LinearLayout android:id="@+id/cf_row1" android:layout_width="match_parent" android:layout_height="wrap_content" android:baselineAligned="false" android:orientation="horizontal">
+    <LinearLayout android:id="@+id/speed_tile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="vertical">
+        <TextView android:id="@+id/speed_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="@string/compact_speed" android:textStyle="bold" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+            <TextView android:id="@+id/speed_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-condensed" android:includeFontPadding="false" android:maxLines="1" android:text="–" android:textStyle="bold" />
+        </LinearLayout>
+        <ImageView android:id="@+id/speed_strip" android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="2dp" android:importantForAccessibility="no" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/power_tile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="vertical" android:layout_marginStart="3dp">
+        <TextView android:id="@+id/power_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="@string/compact_power" android:textStyle="bold" />
+        <TextView android:id="@+id/power_zone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+            <TextView android:id="@+id/power_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-condensed" android:includeFontPadding="false" android:maxLines="1" android:text="–" android:textStyle="bold" />
+        </LinearLayout>
+        <ImageView android:id="@+id/power_strip" android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="2dp" android:importantForAccessibility="no" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/hr_tile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="vertical" android:layout_marginStart="3dp">
+        <TextView android:id="@+id/hr_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="@string/compact_hr" android:textStyle="bold" />
+        <TextView android:id="@+id/hr_zone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+            <TextView android:id="@+id/hr_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-condensed" android:includeFontPadding="false" android:maxLines="1" android:text="–" android:textStyle="bold" />
+        </LinearLayout>
+        <ImageView android:id="@+id/hr_strip" android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="2dp" android:importantForAccessibility="no" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/cad_tile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="vertical" android:layout_marginStart="3dp">
+        <TextView android:id="@+id/cad_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="@string/compact_cadence" android:textStyle="bold" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+            <TextView android:id="@+id/cad_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-condensed" android:includeFontPadding="false" android:maxLines="1" android:text="–" android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/grade_tile" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="@drawable/tile_dark" android:orientation="vertical" android:layout_marginStart="3dp">
+        <TextView android:id="@+id/grade_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="@string/compact_grade" android:textStyle="bold" />
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+            <TextView android:id="@+id/grade_value" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-condensed" android:includeFontPadding="false" android:maxLines="1" android:text="–" android:textStyle="bold" />
+            <TextView android:id="@+id/grade_unit" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="1dp" android:fontFamily="sans-serif-condensed" android:includeFontPadding="false" android:maxLines="1" android:text="%" android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+  </LinearLayout>
+
+  <FrameLayout android:id="@+id/cf_profile_tile" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="3dp" android:background="@drawable/tile_dark">
+    <ImageView android:id="@+id/cf_profile" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="@string/compact_profile_desc" android:scaleType="fitXY" />
+    <TextView android:id="@+id/cf_climb" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:maxLines="1" android:textStyle="bold" />
+  </FrameLayout>
+</LinearLayout>

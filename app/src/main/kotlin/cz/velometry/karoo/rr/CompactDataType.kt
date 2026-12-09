@@ -101,20 +101,21 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
         private val ink = if (light) 0xFF111318.toInt() else 0xFFF4F5F7.toInt()
         private val mute = if (light) 0xFF5B6170.toInt() else 0xFF9AA1AE.toInt()
         private val tileRes = if (light) R.drawable.tile_light else R.drawable.tile_dark
-        // Návrh je kreslený pro šířku 480 px. Na stránce s mapou dá Karoo poli jen část výšky (na Karoo 3 asi čtvrtinu
-        // displeje), proto se měřítko bere i z výšky: hodnoty bez profilu potřebují ~165 px při měřítku 1 (dva řádky
-        // dlaždic, písmo 17 / 50 / 40 px s okraji) plus okraje v dp z rozvržení. Profil jen při výšce aspoň ~300 px.
+        // Návrh je kreslený pro šířku 480 px. Stránka Map dá poli na Karoo 3 jen ~čtvrtinu displeje (vlastní pole
+        // Karoo tam jsou v jednom řádku a pod nimi tenký profil) – pak nízká varianta compact_short.xml: pět hodnot
+        // v řádku (písmo 15 / 44 px, ~75 px) a pod nimi profil aspoň ~55 px; měřítko i podle výšky, ať se vše vejde.
+        // Vysoká varianta (≥ 300 px) = návrh: dva řádky hodnot, profil s osou.
         private val density = context.resources.displayMetrics.density
         private val sW = config.viewSize.first / 480f
         private val tall = config.viewSize.second >= 300 * sW
-        private val s = if (tall) sW else min(sW, max(0.45f, (config.viewSize.second - 9 * density) / 165f))
+        private val s = if (tall) sW else min(sW, max(0.4f, (config.viewSize.second - 8 * density) / 135f))
 
         fun snapshot(l: RideLive): Snapshot {
             val p = l.power
             val h = l.hr
             val along = l.along
             val profile = l.profile
-            val showProfile = tall && profile != null && along != null && l.onRoute
+            val showProfile = profile != null && along != null && l.onRoute
             val hint = if (along != null && l.onRoute) ClimbHint.of(along, l.climbs, profile) else null
             return Snapshot(
                 speed = l.speed?.let { fmt1(it * 3.6) } ?: "–",
@@ -127,7 +128,6 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
                 grade = l.grade?.let { fmt1(it) } ?: "–",
                 gradeValue = l.grade,
                 climb = when {
-                    !tall -> null
                     profile == null || along == null -> context.getString(R.string.compact_no_route)
                     !l.onRoute -> context.getString(R.string.compact_off_route)
                     hint is ClimbHint.ToTop -> hint.elevation?.let { context.getString(R.string.compact_to_top, km(hint.distance), it.roundToInt()) }
@@ -146,9 +146,12 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
         private var bitmap: Bitmap? = null
 
         fun render(sn: Snapshot): RemoteViews {
-            val v = RemoteViews(context.packageName, R.layout.compact_view)
-            val tilePadH = px(10f)
-            val tilePadV = px(6f)
+            val v = RemoteViews(context.packageName, if (tall) R.layout.compact_view else R.layout.compact_short)
+            val tilePadH = px(if (tall) 10f else 6f)
+            val tilePadV = px(if (tall) 6f else 4f)
+            val labelSize = if (tall) 17f else 15f
+            val bigSize = if (tall) 50f else 44f
+            val smallSize = if (tall) 40f else 44f
             v.setViewPadding(R.id.cf_root, px(4f), px(4f), px(4f), px(4f))
             for (id in intArrayOf(R.id.speed_tile, R.id.power_tile, R.id.hr_tile, R.id.cad_tile, R.id.grade_tile, R.id.cf_profile_tile)) {
                 v.setInt(id, "setBackgroundResource", tileRes)
@@ -156,40 +159,43 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
             }
             for (id in intArrayOf(R.id.speed_label, R.id.power_label, R.id.hr_label, R.id.cad_label, R.id.grade_label,
                 R.id.power_zone, R.id.hr_zone, R.id.cf_climb)) {
-                text(v, id, null, mute, 17f)
+                text(v, id, null, mute, labelSize)
             }
             // velké hodnoty
-            text(v, R.id.speed_value, sn.speed, ink, 50f)
+            text(v, R.id.speed_value, sn.speed, ink, bigSize)
             val pz = sn.powerZone
             val pColor = pz?.let { RideColors.power(it, light) } ?: ink
-            text(v, R.id.power_value, sn.power, pColor, 50f)
+            text(v, R.id.power_value, sn.power, pColor, bigSize)
             zone(v, R.id.power_zone, R.id.power_strip, pz, pColor, pz?.let { RideColors.powerFill(it) })
             val hz = sn.hrZone
             val hColor = hz?.let { RideColors.hr(it, sn.hrZoneCount, light) } ?: ink
-            text(v, R.id.hr_value, sn.hr, hColor, 50f)
+            text(v, R.id.hr_value, sn.hr, hColor, bigSize)
             zone(v, R.id.hr_zone, R.id.hr_strip, hz, hColor, hz?.let { RideColors.hrFill(it, sn.hrZoneCount) })
             v.setViewVisibility(R.id.speed_strip, View.INVISIBLE)
             // menší hodnoty
-            text(v, R.id.cad_value, sn.cadence, ink, 40f)
-            text(v, R.id.grade_value, sn.grade, sn.gradeValue?.let { RideColors.grade(it, light) } ?: ink, 40f)
-            text(v, R.id.grade_unit, null, mute, 22f)
+            text(v, R.id.cad_value, sn.cadence, ink, smallSize)
+            text(v, R.id.grade_value, sn.grade, sn.gradeValue?.let { RideColors.grade(it, light) } ?: ink, smallSize)
+            text(v, R.id.grade_unit, null, mute, if (tall) 22f else 20f)
             // profil
-            if (!tall) {
-                v.setViewVisibility(R.id.cf_profile_tile, View.GONE)
-            } else {
+            run {
                 v.setViewVisibility(R.id.cf_climb, if (sn.climb == null) View.GONE else View.VISIBLE)
                 sn.climb?.let { v.setTextViewText(R.id.cf_climb, it); v.setTextColor(R.id.cf_climb, ink) }
+                // nízká varianta: text leží přes sloupce profilu – podklad v barvě dlaždice, ať je čitelný
+                if (!tall) {
+                    v.setInt(R.id.cf_climb, "setBackgroundColor", if (light) 0xDDEEF0F3.toInt() else 0xDD16181D.toInt())
+                    v.setViewPadding(R.id.cf_climb, px(4f), 0, px(4f), px(1f))
+                }
                 val bins = sn.bins
                 val showBars = bins != null
                 v.setViewVisibility(R.id.cf_profile, if (showBars) View.VISIBLE else View.GONE)
-                v.setViewVisibility(R.id.cf_axis, if (showBars) View.VISIBLE else View.GONE)
+                if (tall) v.setViewVisibility(R.id.cf_axis, if (showBars) View.VISIBLE else View.GONE)
                 if (bins != null) {
                     if (sn.profileKey != bitmapKey || bitmap == null) {
                         bitmap = drawProfile(bins, sn.topAt)
                         bitmapKey = sn.profileKey
                     }
                     v.setImageViewBitmap(R.id.cf_profile, bitmap)
-                    for (id in intArrayOf(R.id.cf_axis1, R.id.cf_axis2, R.id.cf_axis3, R.id.cf_axis4, R.id.cf_axis5)) {
+                    if (tall) for (id in intArrayOf(R.id.cf_axis1, R.id.cf_axis2, R.id.cf_axis3, R.id.cf_axis4, R.id.cf_axis5)) {
                         text(v, id, null, mute, 15f)
                     }
                 }
@@ -198,7 +204,7 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
         }
 
         private fun zone(v: RemoteViews, labelId: Int, stripId: Int, zone: Int?, textColor: Int, fill: Int?) {
-            v.setTextViewText(labelId, zone?.let { "Z${it + 1}" } ?: "")
+            v.setTextViewText(labelId, if (tall) zone?.let { "Z${it + 1}" } ?: "" else "")
             v.setTextColor(labelId, textColor)
             if (fill == null) {
                 v.setViewVisibility(stripId, View.INVISIBLE)
@@ -226,6 +232,17 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
                 val h = BITMAP_H * (0.14f + 0.86f * frac)
                 paint.color = RideColors.gradeFill(b.grade)
                 c.drawRect(i * w + 0.5f, BITMAP_H - h, (i + 1) * w - 0.5f, BITMAP_H.toFloat(), paint)
+            }
+            // nízká varianta nemá osu s popisky – jemné čárky na konci každého km
+            if (!tall) {
+                paint.color = mute
+                paint.alpha = 140
+                paint.strokeWidth = 1f
+                for (k in 1 until (SPAN_M / 1000).toInt()) {
+                    val x = (k * 1000.0 / SPAN_M * BITMAP_W).toFloat()
+                    c.drawLine(x, 0f, x, BITMAP_H.toFloat(), paint)
+                }
+                paint.alpha = 255
             }
             // vrchol stoupání čárkovaně, poloha jezdce plnou čarou vlevo
             paint.color = mute
