@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Kompaktní pole pod mapu (CompactDataType): rychlost, výkon 3 s, tep (barva zóny), kadence, sklon a profil trasy na
      dalších 5 km. Velikosti písma a okraje nastavuje kód podle skutečné velikosti pole; tady jen struktura.
-     Jen prvky povolené v RemoteViews (LinearLayout, TextView, ImageView, View, Space). -->
+     Jen prvky povolené v RemoteViews (LinearLayout, TextView, ImageView) – Space ani obyčejný View nejdou, Karoo
+     pak místo pole ukáže prázdnou plochu (zkušenost 0.3.0). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/cf_root"
     android:layout_width="match_parent"
@@ -54,21 +55,17 @@
                 android:text="–"
                 android:textStyle="bold" />
 
-            <View
+            <ImageView
                 android:id="@+id/speed_strip"
                 android:layout_width="match_parent"
                 android:layout_height="4dp"
                 android:layout_marginTop="3dp" />
         </LinearLayout>
 
-        <Space
-            android:id="@+id/cf_gap1"
-            android:layout_width="6dp"
-            android:layout_height="1dp" />
-
         <LinearLayout
             android:id="@+id/power_tile"
             android:layout_width="0dp"
+            android:layout_marginStart="6dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/tile_dark"
@@ -106,21 +103,17 @@
                 android:text="–"
                 android:textStyle="bold" />
 
-            <View
+            <ImageView
                 android:id="@+id/power_strip"
                 android:layout_width="match_parent"
                 android:layout_height="4dp"
                 android:layout_marginTop="3dp" />
         </LinearLayout>
 
-        <Space
-            android:id="@+id/cf_gap2"
-            android:layout_width="6dp"
-            android:layout_height="1dp" />
-
         <LinearLayout
             android:id="@+id/hr_tile"
             android:layout_width="0dp"
+            android:layout_marginStart="6dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/tile_dark"
@@ -158,7 +151,7 @@
                 android:text="–"
                 android:textStyle="bold" />
 
-            <View
+            <ImageView
                 android:id="@+id/hr_strip"
                 android:layout_width="match_parent"
                 android:layout_height="4dp"
@@ -203,14 +196,10 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <Space
-            android:id="@+id/cf_gap3"
-            android:layout_width="6dp"
-            android:layout_height="1dp" />
-
         <LinearLayout
             android:id="@+id/grade_tile"
             android:layout_width="0dp"
+            android:layout_marginStart="6dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/tile_dark"

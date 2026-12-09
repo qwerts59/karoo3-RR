@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.util.Log
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -73,10 +74,15 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
         scope.launch {
             var last: Snapshot? = null
             while (isActive) {
-                val snap = renderer.snapshot(live)
-                if (snap != last) {
-                    emitter.updateView(renderer.render(snap))
-                    last = snap
+                // chyba jednoho snímku nesmí zastavit pole (smyčka by skončila a pole zůstalo prázdné)
+                try {
+                    val snap = renderer.snapshot(live)
+                    if (snap != last) {
+                        emitter.updateView(renderer.render(snap))
+                        last = snap
+                    }
+                } catch (e: Exception) {
+                    Log.e("VelometryRR", "map strip render", e)
                 }
                 delay(1000)
             }
