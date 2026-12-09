@@ -34,14 +34,14 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(pad, pad, pad, pad) }
         root.addView(TextView(this).apply { text = "Velometry RR"; textSize = 22f })
         root.addView(TextView(this).apply {
-            text = "RR intervaly z hrudního pásu do souboru FIT. Vyberte pás, pak v Karoo Senzory → Hledat spárujte " +
-                "„Velometry RR“ (nebo nechte pás v Karoo přes ANT+ – RR se zapíší i tak)."
+            text = "RR intervals from the chest strap into the FIT file. Pick your strap, then in Karoo Sensors → Search pair " +
+                "\"Velometry RR\" (or keep the strap paired in Karoo over ANT+ – RR is recorded either way)."
             setPadding(0, pad / 2, 0, pad / 2)
         })
         status = TextView(this)
         root.addView(status)
-        root.addView(Button(this).apply { text = "Povolit Bluetooth"; setOnClickListener { requestPermissions(BlePermissions.required, 1) } })
-        root.addView(Button(this).apply { text = "Hledat pásy"; setOnClickListener { startScan() } })
+        root.addView(Button(this).apply { text = "Allow Bluetooth"; setOnClickListener { requestPermissions(BlePermissions.required, 1) } })
+        root.addView(Button(this).apply { text = "Search for straps"; setOnClickListener { startScan() } })
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(list)
         setContentView(ScrollView(this).apply { addView(root) })
@@ -59,9 +59,9 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        val perm = if (BlePermissions.granted(this)) "Bluetooth povolen" else "Bluetooth NENÍ povolen – bez toho se pás nepřipojí"
-        val strap = StrapPrefs.address(this)?.let { "Pás: ${StrapPrefs.name(this) ?: "?"} ($it)" }
-            ?: "Pás nevybrán – použije se první Polar H10 v dosahu"
+        val perm = if (BlePermissions.granted(this)) "Bluetooth allowed" else "Bluetooth NOT allowed – the strap cannot connect without it"
+        val strap = StrapPrefs.address(this)?.let { "Strap: ${StrapPrefs.name(this) ?: "?"} ($it)" }
+            ?: "No strap selected – the first Polar H10 in range will be used"
         status.text = "$perm\n$strap"
     }
 
@@ -75,7 +75,7 @@ class MainActivity : Activity() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 val address = result.device.address
                 if (!seen.add(address)) return
-                val name = result.scanRecord?.deviceName ?: result.device.name ?: "Pás"
+                val name = result.scanRecord?.deviceName ?: result.device.name ?: "Strap"
                 list.addView(Button(this@MainActivity).apply {
                     text = "$name\n$address"
                     gravity = Gravity.START
@@ -93,7 +93,7 @@ class MainActivity : Activity() {
             ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),
             cb,
         )
-        status.text = "Hledám pásy (20 s)… Pás si nasaďte, bez kontaktu s kůží se nevysílá."
+        status.text = "Searching for straps (20 s)… Put the strap on – it does not transmit without skin contact."
         main.postDelayed({ stopScan(); refresh() }, 20_000)
     }
 

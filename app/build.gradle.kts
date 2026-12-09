@@ -12,8 +12,8 @@ android {
         // Karoo 2 = Android 8.1 (API 27), Karoo 3 = novější; nic pod API 26 nepotřebujeme
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     // Stálý klíč z proměnných prostředí (CI: tajemství KAROO_*); bez něj se i release podepíše ladicím klíčem

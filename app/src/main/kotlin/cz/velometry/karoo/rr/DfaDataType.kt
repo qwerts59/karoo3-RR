@@ -113,6 +113,6 @@ class DfaDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
         }
     }
 
-    /** Dvě desetinná místa s desetinnou čárkou (Karoo běží česky i anglicky – čárka i tak, jako ve Velometry). */
-    private fun format(v: Double) = String.format(Locale("cs", "CZ"), "%.2f", v)
+    /** Dvě desetinná místa s desetinnou tečkou (rozhraní rozšíření je anglicky). */
+    private fun format(v: Double) = String.format(Locale.US, "%.2f", v)
 }

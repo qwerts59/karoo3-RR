@@ -19,4 +19,11 @@
         graphical="true"
         icon="@drawable/ic_rr"
         typeId="dfa-a1" />
+    <!-- grafické: kompaktní pole pod mapu (rychlost, výkon, tep, kadence, sklon, profil dalších 5 km) -->
+    <DataType
+        description="@string/compact_description"
+        displayName="@string/compact_name"
+        graphical="true"
+        icon="@drawable/ic_rr"
+        typeId="kompakt-mapa" />
 </ExtensionInfo>

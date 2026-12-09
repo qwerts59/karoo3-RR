@@ -22,13 +22,20 @@ Polar H10 ──BLE (služba Heart Rate 0x180D, RR v 1/1024 s)──▶ rozší�
   uplynulého času) zapíše do zprávy `record` údery, které od minula přišly. V pauze se údery zahazují.
 - **Virtuální snímač tepu** (`scansDevices="true"`): v *Senzory → Hledat* se objeví „Velometry RR (tep z pásu)“.
   Spárovaný předává Karoo tep z téhož spojení BLE.
-- **Datové pole „RR údery“**: počet úderů zapsaných v jízdě – na displeji je vidět, že záznam běží.
+- **Datové pole „RR beats“**: počet úderů zapsaných v jízdě – na displeji je vidět, že záznam běží.
 - **Datové pole „DFA α1“** (od 0.2.0): živé α1 z posledních 2 min úderů, přepočet po 5 s – **stejný výpočet jako
   Velometry** (`rrcore/.../Dfa.kt` je přepis `shared/dfa.ts`, shodu hlídá `DfaTest` hodnotami spočítanými Velometry).
   Barva: zelená ≥ 0,75 (pod aerobním prahem), oranžová 0,5–0,75 (mezi prahy), červená < 0,5 (nad 2. prahem).
-  Bez hodnoty „–“ a důvod: odpočet prvních 2 min, „málo úderů“ (výpadek pásu), „artefakty X %“ (nad 5 % se nepočítá).
+  Bez hodnoty „–“ a důvod: odpočet prvních 2 min, „too few beats“ (výpadek pásu), „artifacts X %“ (nad 5 % se nepočítá).
   Hodnota popisuje uplynulé 2 minuty – na změnu intenzity reaguje se zpožděním ~1 min. Je to odhad.
   Pole kreslí hodnotu samo (grafické pole): číselné pole Karoo by vlastní hodnotu zaokrouhlilo na celé číslo.
+
+- **Datové pole „Velometry map strip“** (od 0.3.0, grafické): kompaktní pole pod mapu – rychlost, výkon 3 s a tep
+  v barvě zóny (hranice zón z profilu jezdce v Karoo), kadence, sklon v barvě sklonu a **profil trasy na dalších 5 km**
+  po 100 m obarvený sklonem, nad ním zbytek stoupání („top in 1.4 km · ↑ 96 m“) nebo další stoupání. Profil jen při
+  navigaci po trase (výškový profil a stoupání z `OnNavigationState`, poloha = délka trasy − vzdálenost do cíle);
+  mimo trasu nebo bez navigace jen hodnoty. Na nízkém poli (pod ~200 px) se profil skryje. Překresluje se jen při změně.
+- **Texty na Karoo jsou anglicky** (od 0.3.0, desetinná tečka); dokumentace a komentáře zůstávají česky.
 
 ### Proč developer pole v `record`, a ne zpráva `hrv`
 FIT SDK má pro RR zprávu `hrv` (78). SDK Karoo (`karoo-ext` 1.1.x, `FitEffect`) ale rozšířením dovoluje zapisovat jen
@@ -60,7 +67,7 @@ před nahráním i na serveru odstraní, DFA α1 se počítá jen se souhlasem.
    - **A (doporučeno)**: H10 nechat v Karoo spárovaný přes **ANT+** (ne BLE). Rozšíření si vezme BLE jen kvůli RR.
    - **B**: H10 v Karoo odebrat a v *Senzory → Hledat* spárovat **Velometry RR (tep z pásu)**.
    H10 v Karoo spárovaný přes BLE může zabrat spojení, které rozšíření potřebuje.
-4. Přidat na obrazovku datové pole **RR údery** a vyjet. Číslo má během jízdy růst zhruba o tep/min.
+4. Přidat na obrazovku datové pole **RR beats** a vyjet. Číslo má během jízdy růst zhruba o tep/min.
    Volitelně pole **DFA α1** – připojí se k pásu samo, hodnotu ukáže 2 min po připojení (i před startem záznamu).
 5. Soubor FIT nahrát do Velometry (se souhlasem s tepovými daty) – v detailu jízdy se objeví DFA α1.
 
