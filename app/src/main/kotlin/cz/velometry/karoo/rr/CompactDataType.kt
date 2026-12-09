@@ -6,6 +6,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
 import android.util.Log
 import android.util.TypedValue
 import android.view.View
@@ -178,6 +181,8 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
             // menší hodnoty
             text(v, R.id.cad_value, sn.cadence, ink, smallSize)
             text(v, R.id.grade_value, sn.grade, sn.gradeValue?.let { RideColors.grade(it, light) } ?: ink, smallSize)
+            // nízká varianta: desetinná část sklonu menší – celé číslo dostane víc místa (přání vlastníka)
+            if (!tall && sn.grade.contains('.')) v.setTextViewText(R.id.grade_value, decimalsSmall(sn.grade))
             if (tall) text(v, R.id.grade_unit, null, mute, 22f)
             // profil
             if (!tall && sn.bins == null) {
@@ -268,6 +273,11 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
             if (value != null) v.setTextViewText(id, value)
             v.setTextColor(id, color)
             if (sizePx > 0f) v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_PX, sizePx * s)
+        }
+
+        private fun decimalsSmall(x: String): CharSequence {
+            val i = x.indexOf('.')
+            return SpannableString(x).apply { setSpan(RelativeSizeSpan(0.55f), i, x.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
         }
 
         private fun px(dpAt480: Float) = (dpAt480 * s).roundToInt()
