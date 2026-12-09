@@ -41,7 +41,8 @@ Polar H10 ──BLE (služba Heart Rate 0x180D, RR v 1/1024 s)──▶ rozší�
   Karoo (spojení přes telefon / Wi-Fi), jen poloha zaokrouhlená na ≈ 1 km, obnova po 15 min nebo 3 km; je to předpověď
   pro 10 m nad zemí, ne měření. Bez spojení „no wind data“.
 - Pole pod mapu má dvě rozvržení: na stránce Map (Karoo 3 dá poli ~čtvrtinu displeje) **nízké** – pět hodnot v řádku
-  jako vestavěná pole Karoo a pod nimi nízký profil s čárkami po km; od ~300 px výšky **vysoké** podle návrhu.
+  jako vestavěná pole Karoo, čísla co největší (autoSize – největší písmo, které se do dlaždice vejde), pod nimi
+  nízký profil s čárkami po km (bez navigace skrytý, čísla pak dostanou celou výšku); od ~300 px výšky **vysoké** podle návrhu.
 - **Texty na Karoo jsou anglicky** (od 0.3.0, desetinná tečka); dokumentace a komentáře zůstávají česky.
 
 ### Proč developer pole v `record`, a ne zpráva `hrv`

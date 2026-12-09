@@ -147,20 +147,22 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
 
         fun render(sn: Snapshot): RemoteViews {
             val v = RemoteViews(context.packageName, if (tall) R.layout.compact_view else R.layout.compact_short)
-            val tilePadH = px(if (tall) 10f else 6f)
-            val tilePadV = px(if (tall) 6f else 4f)
-            val labelSize = if (tall) 17f else 15f
-            val bigSize = if (tall) 50f else 44f
-            val smallSize = if (tall) 40f else 44f
-            v.setViewPadding(R.id.cf_root, px(4f), px(4f), px(4f), px(4f))
+            val tilePadH = px(if (tall) 10f else 4f)
+            val tilePadV = px(if (tall) 6f else 3f)
+            val labelSize = if (tall) 17f else 14f
+            // nízká varianta: velikost čísel volí autoSize v rozvržení (co největší) – kód ji nenastavuje (0)
+            val bigSize = if (tall) 50f else 0f
+            val smallSize = if (tall) 40f else 0f
+            v.setViewPadding(R.id.cf_root, px(if (tall) 4f else 2f), px(if (tall) 4f else 2f), px(if (tall) 4f else 2f), px(if (tall) 4f else 2f))
             for (id in intArrayOf(R.id.speed_tile, R.id.power_tile, R.id.hr_tile, R.id.cad_tile, R.id.grade_tile, R.id.cf_profile_tile)) {
                 v.setInt(id, "setBackgroundResource", tileRes)
                 v.setViewPadding(id, tilePadH, tilePadV, tilePadH, tilePadV)
             }
             for (id in intArrayOf(R.id.speed_label, R.id.power_label, R.id.hr_label, R.id.cad_label, R.id.grade_label,
-                R.id.power_zone, R.id.hr_zone, R.id.cf_climb)) {
+                R.id.power_zone, R.id.hr_zone)) {
                 text(v, id, null, mute, labelSize)
             }
+            text(v, R.id.cf_climb, null, mute, if (tall) 17f else 14f)
             // velké hodnoty
             text(v, R.id.speed_value, sn.speed, ink, bigSize)
             val pz = sn.powerZone
@@ -175,9 +177,11 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
             // menší hodnoty
             text(v, R.id.cad_value, sn.cadence, ink, smallSize)
             text(v, R.id.grade_value, sn.grade, sn.gradeValue?.let { RideColors.grade(it, light) } ?: ink, smallSize)
-            text(v, R.id.grade_unit, null, mute, if (tall) 22f else 20f)
+            if (tall) text(v, R.id.grade_unit, null, mute, 22f)
             // profil
-            run {
+            if (!tall && sn.bins == null) {
+                v.setViewVisibility(R.id.cf_profile_tile, View.GONE)
+            } else {
                 v.setViewVisibility(R.id.cf_climb, if (sn.climb == null) View.GONE else View.VISIBLE)
                 sn.climb?.let { v.setTextViewText(R.id.cf_climb, it); v.setTextColor(R.id.cf_climb, ink) }
                 // nízká varianta: text leží přes sloupce profilu – podklad v barvě dlaždice, ať je čitelný
@@ -262,7 +266,7 @@ class CompactDataType(extension: String) : DataTypeImpl(extension, TYPE_ID) {
         private fun text(v: RemoteViews, id: Int, value: String?, color: Int, sizePx: Float) {
             if (value != null) v.setTextViewText(id, value)
             v.setTextColor(id, color)
-            v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_PX, sizePx * s)
+            if (sizePx > 0f) v.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_PX, sizePx * s)
         }
 
         private fun px(dpAt480: Float) = (dpAt480 * s).roundToInt()

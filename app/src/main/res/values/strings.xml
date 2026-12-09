@@ -22,6 +22,7 @@
     <string name="compact_hr">HR</string>
     <string name="compact_cadence">Cadence</string>
     <string name="compact_grade">Grade</string>
+    <string name="compact_grade_pct">Grade %</string>
     <string name="compact_to_top">top in %1$s · ↑ %2$d m</string>
     <string name="compact_to_top_no_elev">top in %1$s</string>
     <string name="compact_next_climb">climb in %1$s · %2$s %% · %3$s</string>
