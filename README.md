@@ -19,139 +19,151 @@ Inspired by [velovigil-karoo](https://github.com/velovigil/velovigil-karoo) (vir
 a server, and the standard BLE Heart Rate service is enough instead of the Polar SDK.
 
 > **Status:** the APK is built by GitHub Actions and the logic has JVM tests. Installation on Karoo 3 and the pages
-> are verified on the device; what remains to be verified is listed under [Ověření](#ověření) (in Czech, like the
-> rest of this document).
+> are verified on the device; what remains to be verified is listed under [Verification](#verification).
 
 **Download:** [latest release](https://github.com/qwerts59/karoo3-rr/releases/latest)
 
-## Jak to funguje
+## How it works
 
 ```
-Polar H10 ──BLE (služba Heart Rate 0x180D, RR v 1/1024 s)──▶ rozšíření ──1× za s──▶ FIT `record` (developer pole)
-     │                                                         │
-     └──ANT+ (volitelně tep pro Karoo)──▶ Karoo                └──▶ virtuální snímač tepu „Velometry RR“ (volitelně)
+Polar H10 ──BLE (Heart Rate service 0x180D, RR in 1/1024 s)──▶ extension ──1× per s──▶ FIT `record` (developer fields)
+     │                                                           │
+     └──ANT+ (optional, heart rate for Karoo)──▶ Karoo           └──▶ virtual heart rate sensor "Velometry RR" (optional)
 ```
 
-- **Zápis do FIT** (`fitFile="true"`): po dobu záznamu jízdy rozšíření jednou za sekundu (takt = celá sekunda
-  uplynulého času) zapíše do zprávy `record` údery, které od minula přišly. V pauze se údery zahazují.
-- **Virtuální snímač tepu** (`scansDevices="true"`): v *Senzory → Hledat* se objeví „Velometry RR (tep z pásu)“.
-  Spárovaný předává Karoo tep z téhož spojení BLE.
-- **Datové pole „RR beats“**: počet úderů zapsaných v jízdě – na displeji je vidět, že záznam běží.
-- **Datové pole „DFA α1“** (od 0.2.0): živé α1 z posledních 2 min úderů, přepočet po 5 s – **stejný výpočet jako
-  Velometry** (`rrcore/.../Dfa.kt` je přepis `shared/dfa.ts`, shodu hlídá `DfaTest` hodnotami spočítanými Velometry).
-  Barva: zelená ≥ 0,75 (pod aerobním prahem), oranžová 0,5–0,75 (mezi prahy), červená < 0,5 (nad 2. prahem).
-  Bez hodnoty „–“ a důvod: odpočet prvních 2 min, „too few beats“ (výpadek pásu), „artifacts X %“ (nad 5 % se nepočítá).
-  Hodnota popisuje uplynulé 2 minuty – na změnu intenzity reaguje se zpožděním ~1 min. Je to odhad.
-  Pole kreslí hodnotu samo (grafické pole): číselné pole Karoo by vlastní hodnotu zaokrouhlilo na celé číslo.
+- **FIT recording** (`fitFile="true"`): while a ride is being recorded, the extension writes the beats received since
+  the last tick into the `record` message once per second (tick = whole second of elapsed time). Beats arriving
+  during a pause are discarded.
+- **Virtual heart rate sensor** (`scansDevices="true"`): "Velometry RR (strap heart rate)" appears in
+  *Sensors → Search*. Once paired, it passes heart rate to Karoo from the same BLE connection.
+- **"RR beats" data field**: number of beats written during the ride – shows that recording is running.
+- **"DFA α1" data field** (since 0.2.0): live α1 from the last 2 minutes of beats, recalculated every 5 s. The
+  calculation (`rrcore/.../Dfa.kt`) matches the reference implementation used for post-ride analysis; `DfaTest`
+  checks it against precomputed values. Colour: green ≥ 0.75 (below the aerobic threshold), orange 0.5–0.75
+  (between thresholds), red < 0.5 (above the 2nd threshold). Without a value it shows "–" and the reason: countdown
+  of the first 2 minutes, "too few beats" (strap dropout), "artifacts X %" (above 5 % it is not computed). The value
+  describes the past 2 minutes, so it reacts to a change in intensity with a ~1 min delay. It is an estimate.
+  The field draws its value itself (graphical field): a numeric Karoo field would round it to a whole number.
+- **"Velometry map strip" data field** (since 0.3.0, graphical): a compact field to sit under the map – speed,
+  3 s power and heart rate in zone colours (zone limits from the rider profile in Karoo), cadence, grade in grade
+  colour and an **elevation profile of the next 5 km** in 100 m steps coloured by grade, with the rest of the climb
+  above it ("top in 1.4 km · ↑ 96 m") or the next climb. The profile is shown only when navigating a route
+  (elevation profile and climbs from `OnNavigationState`, position = route length − distance to destination); off
+  route or without navigation only the values are shown. In a low field (below ~200 px) the profile is hidden. It is
+  redrawn only when something changes.
+  The field has two layouts: on the Map page (Karoo 3 gives it ~a quarter of the display) a **low** one – five values
+  in a row (speed in whole km/h, smaller decimal part of grade) like the built-in Karoo fields, numbers as large as
+  possible (autoSize), with a low profile with km ticks underneath (hidden without navigation, the numbers then get
+  the full height); from ~300 px height a **tall** one.
+- **"Velometry ride page" data field** (since 0.4.0, graphical, full page): speed with average, 3 s power with zone,
+  % FTP, **W/kg** (weight from the Karoo profile), NP and average, heart rate with zone and live DFA α1, cadence with
+  average, grade (with the rest of the climb when navigating), wind relative to the direction of travel, distance,
+  elevation gain, temperature. Karoo does not provide **wind** to extensions – it is fetched from Open-Meteo through
+  the Karoo HTTP bridge (connection via phone / Wi-Fi), sending only a position rounded to ≈ 1 km, refreshed every
+  15 min or 3 km. It is a forecast for 10 m above ground, not a measurement. Without a connection: "no wind data".
+- **"Velometry trainer page" data field** (since 0.6.0, graphical, full page): 3 s power with the same column as the
+  ride page; the **workout interval** – step number ("interval 4/8"), time to the end of the step, target (power in
+  zone colour, cadence), a **workout preview** and a gauge of power against the target band; heart rate with live
+  DFA α1, cadence, ride time and time to the end of the workout. karoo-ext does not expose the full workout plan
+  (only the current step, step count, target and countdowns), so the preview is **built up as the workout runs**
+  (`rrcore/.../WorkoutTrack.kt`): completed steps with their real duration and target, the current step, and the
+  rest of the workout as one grey block. Karoo sends the remaining workout time only once at the start and does not
+  update it, so the extension counts "left" down itself from the step countdown; a new total (another workout)
+  resets it. Without a loaded workout: "no workout".
 
-- **Datové pole „Velometry map strip“** (od 0.3.0, grafické): kompaktní pole pod mapu – rychlost, výkon 3 s a tep
-  v barvě zóny (hranice zón z profilu jezdce v Karoo), kadence, sklon v barvě sklonu a **profil trasy na dalších 5 km**
-  po 100 m obarvený sklonem, nad ním zbytek stoupání („top in 1.4 km · ↑ 96 m“) nebo další stoupání. Profil jen při
-  navigaci po trase (výškový profil a stoupání z `OnNavigationState`, poloha = délka trasy − vzdálenost do cíle);
-  mimo trasu nebo bez navigace jen hodnoty. Na nízkém poli (pod ~200 px) se profil skryje. Překresluje se jen při změně.
-- **Datové pole „Velometry ride page“** (od 0.4.0, grafické, přes celou stránku): rychlost s průměrem, výkon 3 s se
-  zónou, % FTP, NP a průměrem, tep se zónou, kadence s průměrem, sklon (při navigaci se zbytkem stoupání), vítr vůči
-  směru jízdy, vzdálenost, nastoupáno, teplota. **Vítr** Karoo rozšířením nedává – stahuje se z Open-Meteo přes HTTP
-  Karoo (spojení přes telefon / Wi-Fi), jen poloha zaokrouhlená na ≈ 1 km, obnova po 15 min nebo 3 km; je to předpověď
-  pro 10 m nad zemí, ne měření. Bez spojení „no wind data“.
-- Pole pod mapu má dvě rozvržení: na stránce Map (Karoo 3 dá poli ~čtvrtinu displeje) **nízké** – pět hodnot v řádku (rychlost v celých km/h, desetinná část sklonu menší)
-  jako vestavěná pole Karoo, čísla co největší (autoSize – největší písmo, které se do dlaždice vejde), pod nimi
-  nízký profil s čárkami po km (bez navigace skrytý, čísla pak dostanou celou výšku); od ~300 px výšky **vysoké** podle návrhu.
-- **Od 0.5.0 bez popisků:** hlavní stránka i nízké pole pod mapu mají místo popisků piktogramy vlevo a čísla co
-  největší (autoSize), desetinná část menším písmem; jednotky vypuštěné (význam nese piktogram).
-- **Od 0.6.0 nový vzhled podle návrhu** (artefakt „Velometry RR – jízdní stránka Karoo“): **barvy zón výkonu, tepu
-  a sklonu jako Karoo** (paleta „Karoo“ z rozšíření Barberfish – Hammerhead barvy nezveřejňuje, ověřit na zařízení;
-  `rrcore/.../RideColors.kt`); čísla přes ~85 % výšky dlaždice (`Digits.kt` – záporný svislý okraj, ověřit na
-  zařízení). Hlavní stránka: jednotky malým písmem za číslem (km/h, W, °C) nebo nad ním (km, m, km/h větru), výkon se
-  sloupcem štítek zóny · % FTP, **W/kg** (váha z profilu Karoo), NP, průměr; „Zx“ nad tepem, průměrná kadence nad
-  kadencí, zbytek stoupání nad sklonem; kompas větru s tlustou šipkou barvou účinku (proti červeně, v zádech zeleně,
-  z boku žlutě). Dlouhé hodnoty bez desetin (≥ 100 km, sklon ≤ −10 %, stoupání nad 10 km). Pole pod mapu: řádek
-  rychlost / výkon / tep / kadence s piktogramy nahoře, pod ním sklon vedle profilu.
-- **Od 0.6.1 živé DFA α1 v dlaždici tepu** na hlavní i trenažérové stránce (od 0.6.2 v jednom řádku se „Zx“: zóna vlevo, α1 vpravo; barva pásma: ≥ 0,75 zelená,
-  0,5–0,75 žlutá, pod 0,5 červená; bez platné hodnoty „–“) – stejná hodnota jako pole „DFA α1“; stránka drží spojení
-  s pásem sama. Sloupec u výkonu menším písmem (na Karoo se 4 řádky nevešly), klín sklonu se v rovině nekreslí.
-- **Datové pole „Velometry trainer page“** (od 0.6.0, grafické, přes celou stránku): výkon 3 s se stejným sloupcem jako
-  hlavní stránka; **interval tréninku** – číslo kroku („interval 4/8“), čas do konce kroku, cíl (výkon v barvě zóny,
-  kadence), **náhled tréninku** a ukazatel výkonu vůči pásmu cíle; tep, kadence, čas jízdy a čas do konce tréninku.
-  karoo-ext celý plán tréninku nedává (jen aktuální krok, počet kroků, cíl a odpočty), proto se náhled **skládá
-  postupně** (`rrcore/.../WorkoutTrack.kt`): proběhlé kroky skutečnou délkou a cílem, aktuální krok,
-  a **od 0.6.3 celý zbytek tréninku jako jeden šedý blok** (dřív vymyšlené stejné kroky). Časy kroku v ms (ověřeno
-  jiným rozšířením na zařízení). **Od 0.6.3 odpočítává „left“ rozšíření samo:** Karoo pošle zbývající čas tréninku
-  jen jednou na začátku a dál ho neaktualizuje (na zařízení stálo 55:00), takže se od něj odečítá uběhnutý čas kroků
-  podle jejich odpočtu; nový celkový čas (jiný trénink) odpočet vynuluje. Chování při pauze tréninku neověřeno.
-  Bez načteného tréninku „no workout“.
-- **Texty na Karoo jsou anglicky** (od 0.3.0, desetinná tečka); dokumentace a komentáře zůstávají česky.
+### Look
 
-### Proč developer pole v `record`, a ne zpráva `hrv`
-FIT SDK má pro RR zprávu `hrv` (78). SDK Karoo (`karoo-ext` 1.1.x, `FitEffect`) ale rozšířením dovoluje zapisovat jen
-do `record` (1 Hz), `session` a `event`. Proto pevných 5 slotů na sekundu (do 300 tepů/min) a pořadové číslo úderu:
+- No labels (since 0.5.0): pictograms on the left instead of labels, numbers as large as possible (autoSize, digits
+  fill ~85 % of the tile height – `Digits.kt`), decimal part in a smaller font. Units in small type after the number
+  (km/h, W, °C) or above it (km, m, wind km/h).
+- **Power, heart rate and grade zones in Karoo colours** (since 0.6.0; the "Karoo" palette from the Barberfish
+  extension – Hammerhead does not publish its colours; `rrcore/.../RideColors.kt`).
+- Power column: zone badge · % FTP, W/kg, NP, average. Heart rate tile: zone on the left and α1 on the right in one
+  row (since 0.6.2), α1 coloured by band (≥ 0.75 green, 0.5–0.75 yellow, below 0.5 red, "–" without a valid value);
+  the page keeps its own connection to the strap.
+- Wind compass with a thick arrow coloured by effect (headwind red, tailwind green, crosswind yellow).
+- Long values without decimals (≥ 100 km, grade ≤ −10 %, climbs over 10 km); the grade wedge is not drawn on flat road.
+- Texts on the Karoo are in English (decimal point). Code comments are in Czech.
 
-| pole (developer, číslo) | typ | jednotka | význam |
+### Why developer fields in `record` and not the `hrv` message
+The FIT SDK has an `hrv` message (78) for RR intervals. The Karoo SDK (`karoo-ext` 1.1.x, `FitEffect`), however,
+only lets extensions write to `record` (1 Hz), `session` and `event`. Hence 5 fixed slots per second (up to
+300 bpm) and a beat sequence number:
+
+| field (developer, number) | type | unit | meaning |
 |---|---|---|---|
-| `rr_interval_seq` (0) | uint32 | beats | pořadové číslo prvního úderu v záznamu; roste i u zahozených úderů |
-| `rr_interval_count` (1) | uint8 | beats | kolik slotů v záznamu platí (0–5) |
-| `rr_interval_1` … `_5` (2–6) | uint16 | ms | intervaly v pořadí příchodu |
+| `rr_interval_seq` (0) | uint32 | beats | sequence number of the first beat in the record; also increases for discarded beats |
+| `rr_interval_count` (1) | uint8 | beats | how many slots in the record are valid (0–5) |
+| `rr_interval_1` … `_5` (2–6) | uint16 | ms | intervals in order of arrival |
 
-Pořadové číslo řeší to, co o Karoo nevíme: zopakovaný záznam (stejné číslo) se nezapočítá dvakrát a ztracené údery
-(skok v číslech – pauza, přepsaný záznam, restart) Velometry započte jako artefakty a okno DFA s nimi vynechá.
-Čtení: `shared/parsers/recordRr.ts` v repozitáři Velometry; zápis: `rrcore/.../RrFitProtocol.kt`. **Při změně upravit obojí.**
+The sequence number covers what we do not know about Karoo: a repeated record (same number) is not counted twice,
+and lost beats (a gap in the numbers – pause, overwritten record, restart) can be counted by the reader as artifacts
+and the affected DFA window skipped. Writer: `rrcore/.../RrFitProtocol.kt`. **Any reader must follow the same
+protocol.**
 
-Velometry bere pole jako údaj o tepu (název obsahuje „rr_interval“): bez souhlasu s tepovými daty je očištění souboru
-před nahráním i na serveru odstraní, DFA α1 se počítá jen se souhlasem.
+The field names contain "rr_interval", so tools that treat heart rate data as health data can recognise and
+filter them.
 
-## Instalace a použití
+## Installation and use
 
-1. **Instalace z telefonu**: odkaz
+1. **Install from a phone**: open
    `https://github.com/qwerts59/karoo3-rr/releases/latest/download/velometry-rr.apk`
-   otevřete v prohlížeči telefonu a přes **Sdílet** ho pošlete do aplikace **Hammerhead Companion** – Karoo si APK
-   stáhne a nainstaluje. Neověřená rozšíření Companion někdy odmítne („DOWNLOAD FAILED“); pak zbývá
-   `adb install -r velometry-rr.apk` z počítače (ladění USB: Nastavení → Systém → Možnosti pro vývojáře).
-2. Na Karoo otevřít aplikaci **Velometry RR** → *Povolit Bluetooth* (Karoo 3: Zařízení v okolí; Karoo 2: Poloha) →
-   *Hledat pásy* → vybrat H10 (pás nasazený, jinak nevysílá). Bez výběru se použije první Polar H10 v dosahu.
-3. Tep pro Karoo – jedna z možností:
-   - **A (doporučeno)**: H10 nechat v Karoo spárovaný přes **ANT+** (ne BLE). Rozšíření si vezme BLE jen kvůli RR.
-   - **B**: H10 v Karoo odebrat a v *Senzory → Hledat* spárovat **Velometry RR (tep z pásu)**.
-   H10 v Karoo spárovaný přes BLE může zabrat spojení, které rozšíření potřebuje.
-4. Přidat na obrazovku datové pole **RR beats** a vyjet. Číslo má během jízdy růst zhruba o tep/min.
-   Volitelně pole **DFA α1** – připojí se k pásu samo, hodnotu ukáže 2 min po připojení (i před startem záznamu).
-5. Soubor FIT nahrát do Velometry (se souhlasem s tepovými daty) – v detailu jízdy se objeví DFA α1.
+   in the phone's browser and use **Share** to send it to the **Hammerhead Companion** app – the Karoo downloads and
+   installs the APK. Companion sometimes refuses unverified extensions ("DOWNLOAD FAILED"); then use
+   `adb install -r velometry-rr.apk` from a computer (USB debugging: Settings → System → Developer options).
+2. On the Karoo open the **Velometry RR** app → *Allow Bluetooth* (Karoo 3: Nearby devices; Karoo 2: Location) →
+   *Search for straps* → pick the H10 (wear the strap, otherwise it does not transmit). Without a choice, the first Polar
+   H10 in range is used.
+3. Heart rate for Karoo – one of:
+   - **A (recommended)**: keep the H10 paired in Karoo via **ANT+** (not BLE). The extension uses BLE only for RR.
+   - **B**: remove the H10 from Karoo and pair **Velometry RR (strap heart rate)** in *Sensors → Search*.
+   An H10 paired in Karoo via BLE may take the connection the extension needs.
+4. Add the **RR beats** data field to a page and ride. During the ride the number should grow by roughly the heart
+   rate per minute. Optionally add **DFA α1** – it connects to the strap by itself and shows a value 2 min after
+   connecting (even before recording starts). For the full pages add **Velometry ride page** or **Velometry trainer
+   page** as the only field on a page.
+5. Upload the FIT file to an analysis tool that reads the RR developer fields to get DFA α1 for the whole ride.
 
-## Sestavení a vydání
+## Build and release
 
-- Workflow `.github/workflows/release.yml` sestaví APK při každé změně na `main` (nebo ručně: Actions → release →
-  Run workflow). Je-li `versionName` v `app/build.gradle.kts` nová, vydá release `v<verze>` s `velometry-rr.apk`,
-  ikonou a `manifest.json` (Karoo podle něj nabízí aktualizace – `MANIFEST_URL` v `AndroidManifest.xml`).
-  **Nová verze = zvýšit `versionName` i `versionCode`.**
-- Podpis: tajemství repozitáře `KAROO_KEYSTORE_B64`, `KAROO_KEYSTORE_PASSWORD`, `KAROO_KEY_ALIAS`, `KAROO_KEY_PASSWORD`.
-  Bez nich se podepíše ladicím klíčem runneru, který je při každém běhu jiný – novou verzi pak nejde nainstalovat přes
-  starou (nejdřív odinstalovat).
-- Lokálně (Android SDK 34, JDK 17, token GitHubu s `read:packages` pro karoo-ext):
+- The `.github/workflows/release.yml` workflow builds the APK on every change to `main` (or manually: Actions →
+  release → Run workflow). If `versionName` in `app/build.gradle.kts` is new, it publishes release `v<version>` with
+  `velometry-rr.apk`, an icon and `manifest.json` (Karoo uses it to offer updates – `MANIFEST_URL` in
+  `AndroidManifest.xml`). **New version = bump both `versionName` and `versionCode`.**
+- Signing: repository secrets `KAROO_KEYSTORE_B64`, `KAROO_KEYSTORE_PASSWORD`, `KAROO_KEY_ALIAS`,
+  `KAROO_KEY_PASSWORD`. Without them the APK is signed with the runner's debug key, which differs on every run – a
+  new version then cannot be installed over the old one (uninstall first).
+- Locally (Android SDK 34, JDK 17, a GitHub token with `read:packages` for karoo-ext):
   ```bash
-  export GPR_USER=<github-uživatel> GPR_KEY=<token>
+  export GPR_USER=<github-user> GPR_KEY=<token>
   ./gradlew :rrcore:test assembleRelease
   ```
-  Jen testy logiky bez Android SDK: `./gradlew -PcoreOnly :rrcore:test`.
+  Logic tests only, without the Android SDK: `./gradlew -PcoreOnly :rrcore:test`.
 
-## Ověření
+## Verification
 
-Co je potřeba udělat na skutečném Karoo 3 a zapsat do `docs/STAV.md` ve Velometry:
-- APK se sestaví a nainstaluje, rozšíření se objeví v seznamu a nespadne AppStore Karoo;
-- spojení s H10 přes BLE při současném ANT+ (varianta A) i jako virtuální snímač (B);
-- ve FIT jsou developer pole `rr_interval_*` – zda Karoo opakuje nezměněné hodnoty a jak často se dávka přepíše
-  (mezery v `rr_interval_seq` bez pauzy);
-- DFA α1 ve Velometry proti Kubios / Intervals.icu na stejné jízdě;
-- živé pole DFA α1: vykreslení na Karoo (velikosti polí, světlý / tmavý motiv), hodnota proti křivce ve Velometry.
+Still to be checked on a real Karoo 3:
+- BLE connection to the H10 alongside ANT+ (option A) and as a virtual sensor (B);
+- the `rr_interval_*` developer fields in the FIT file – whether Karoo repeats unchanged values and how often a batch
+  is overwritten (gaps in `rr_interval_seq` without a pause);
+- DFA α1 from the recorded RR against Kubios / Intervals.icu on the same ride;
+- the trainer page with a real workout: the "left" countdown and its behaviour when the workout is paused;
+- the pages in the light theme.
 
-Ověřeno (2026-12-09): 15 min v klidu s H10 – bez ztracených úderů (podrobně `docs/STAV.md` ve Velometry). Živé DFA
-z úderů téhož souboru po sekundových dávkách dalo ve 153 z 156 oken stejnou hodnotu jako Velometry, zbylá 3 okna
-na hranici okna nejvýš o 0,06.
+Verified: the APK installs and the extension appears on Karoo 3; the ride and trainer pages render on the device
+(2026-12-09). 15 min at rest with an H10 – no lost beats; live DFA from the beats of the same file, in one-second
+batches, gave the same value as the reference calculation in 153 of 156 windows, the remaining 3 windows at the
+window boundary differed by at most 0.06.
 
-## Struktura
+## Structure
 
-| cesta | obsah |
+| path | contents |
 |---|---|
-| `rrcore/` | čistý Kotlin bez Androidu: `HeartRateMeasurementParser` (0x2A37), `RrBatcher` (fronta, pořadová čísla), `RrFitProtocol` (pole FIT), `Dfa` + `LiveDfa` (živé α1); testy JUnit |
-| `app/.../RrExtension.kt` | služba `KarooExtension`: virtuální snímač, `startFit` (zápis po sekundách), datové pole |
-| `app/.../DfaDataType.kt` | grafické datové pole DFA α1 (RemoteViews, barva pásma) |
-| `app/.../HrStrap.kt` | GATT klient služby Heart Rate, opětovné připojení, uložený pás |
-| `app/.../MainActivity.kt` | oprávnění a výběr pásu |
+| `rrcore/` | plain Kotlin without Android: `HeartRateMeasurementParser` (0x2A37), `RrBatcher` (queue, sequence numbers), `RrFitProtocol` (FIT fields), `Dfa` + `LiveDfa` (live α1), `WorkoutTrack` (workout preview), `RideColors`; JUnit tests |
+| `app/.../RrExtension.kt` | `KarooExtension` service: virtual sensor, `startFit` (per-second recording), data fields |
+| `app/.../DfaDataType.kt` | graphical DFA α1 data field (RemoteViews, band colour) |
+| `app/.../CompactDataType.kt` | map strip field |
+| `app/.../RidePageDataType.kt`, `TrainerDataType.kt`, `Page.kt` | full ride and trainer pages, shared tile rendering |
+| `app/.../RideLive.kt` | ride and workout data streams from Karoo |
+| `app/.../HrStrap.kt` | GATT client for the Heart Rate service, reconnection, saved strap |
+| `app/.../MainActivity.kt` | permissions and strap selection |
