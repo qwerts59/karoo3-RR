@@ -1,25 +1,28 @@
-# karoo3-RR – Velometry RR, rozšíření pro Hammerhead Karoo
+# karoo3-RR – Velometry RR, an extension for Hammerhead Karoo
 
-Rozšíření pro Hammerhead Karoo 3 (i Karoo 2), které přidává:
+An extension for Hammerhead Karoo 3 (and Karoo 2) that adds:
 
-- **Celostránková datová pole** – jízdní stránka (rychlost, výkon s % FTP a W/kg, tep, kadence, sklon a stoupání,
-  vítr vůči směru jízdy, vzdálenost, převýšení, teplota) a **stránka pro trenažér** (výkon vůči cíli, interval
-  tréninku s odpočtem, náhled tréninku, čas do konce). Zóny výkonu, tepu a sklonu v barvách Karoo, čísla přes
-  celou dlaždici; k tomu kompaktní pole pod mapu.
-- **Živé DFA α1** z hrudního pásu přímo na displeji – samostatné pole i v dlaždici tepu, barva podle pásma
-  (pod aerobním prahem / mezi prahy / nad 2. prahem).
-- **Záznam RR intervalů do souboru FIT** – časy mezi údery srdce z pásu (Polar H10, standardní BLE služba tepu) se
-  zapisují přímo do souboru jízdy. Karoo samo RR intervaly neukládá; s nimi jde DFA α1 a odhad aerobního prahu
-  spočítat z jízdy i dodatečně v analytickém nástroji.
+- **Full-screen data fields** – a ride page (speed, power with % FTP and W/kg, heart rate, cadence, grade and climb,
+  wind relative to the direction of travel, distance, elevation gain, temperature) and a **trainer page** (power
+  against the target, workout interval with countdown, workout preview, time to finish). Power, heart rate and grade
+  zones in Karoo colours, numbers filling the whole tile; plus a compact field to sit under the map.
+- **Live DFA α1** from a chest strap right on the display – as a separate field and inside the heart rate tile,
+  coloured by band (below the aerobic threshold / between thresholds / above the 2nd threshold).
+- **RR interval recording into the FIT file** – the times between heartbeats from the strap (Polar H10, standard BLE
+  Heart Rate service) are written straight into the ride's FIT file. Karoo does not store RR intervals on its own;
+  with them, DFA α1 and an aerobic threshold estimate can be computed from the ride afterwards in an analysis tool.
 
-Nic se neposílá na žádný server – vše zůstává v Karoo a v souboru FIT.
+Nothing is sent to any server – everything stays on the Karoo and in the FIT file.
 
-Inspirace: [velovigil-karoo](https://github.com/velovigil/velovigil-karoo) (virtuální snímač tepu, zkušenosti
-s `extension_info.xml` a instalací na Karoo 3). Rozdíly: RR jdou do FIT, nic se neposílá na server, místo Polar SDK
-stačí standardní služba tepu BLE.
+Inspired by [velovigil-karoo](https://github.com/velovigil/velovigil-karoo) (virtual heart rate sensor, experience with
+`extension_info.xml` and installation on Karoo 3). Differences: RR intervals go into the FIT file, nothing is sent to
+a server, and the standard BLE Heart Rate service is enough instead of the Polar SDK.
 
-> **Stav:** APK se sestaví (GitHub Actions), logika má testy na JVM. Instalace na Karoo 3 a zobrazení stránek jsou
-> ověřené na zařízení; co ještě ověřit zbývá, je v části [Ověření](#ověření).
+> **Status:** the APK is built by GitHub Actions and the logic has JVM tests. Installation on Karoo 3 and the pages
+> are verified on the device; what remains to be verified is listed under [Ověření](#ověření) (in Czech, like the
+> rest of this document).
+
+**Download:** [latest release](https://github.com/qwerts59/karoo3-rr/releases/latest)
 
 ## Jak to funguje
 
