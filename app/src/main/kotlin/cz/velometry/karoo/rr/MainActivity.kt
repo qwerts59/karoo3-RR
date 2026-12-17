@@ -27,6 +27,11 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var list: LinearLayout
     private var scan: ScanCallback? = null
+    private lateinit var live: TextView
+    /** Stav spojení s pásem po sekundách – bez něj nebylo vidět, zda se rozšíření k pásu opravdu připojilo. */
+    private val tick = object : Runnable {
+        override fun run() { showLive(); main.postDelayed(this, 1000) }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,6 +45,8 @@ class MainActivity : Activity() {
         })
         status = TextView(this)
         root.addView(status)
+        live = TextView(this).apply { setPadding(0, pad / 2, 0, pad / 2) }
+        root.addView(live)
         root.addView(Button(this).apply { text = "Allow Bluetooth"; setOnClickListener { requestPermissions(BlePermissions.required, 1) } })
         root.addView(Button(this).apply { text = "Search for straps"; setOnClickListener { startScan() } })
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -53,9 +60,36 @@ class MainActivity : Activity() {
         refresh()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // dokud je obrazovka otevřená, drží pás i ona – spojení jde vyzkoušet i bez jízdy
+        RrExtension.instance?.strap?.acquire("settings")
+        main.post(tick)
+    }
+
     override fun onPause() {
+        main.removeCallbacks(tick)
+        RrExtension.instance?.strap?.release("settings")
         stopScan()
         super.onPause()
+    }
+
+    private fun showLive() {
+        val ext = RrExtension.instance
+        live.text = if (ext == null) {
+            "Extension service not running – it starts with the Karoo ride app."
+        } else {
+            val s = ext.strap
+            val state = if (s.connected) "connected over Bluetooth" else "not connected (searching…)"
+            val hr = s.lastHr?.let { " · HR $it" } ?: ""
+            val dfa = when (val r = ext.liveDfa.compute(android.os.SystemClock.elapsedRealtime())) {
+                is LiveDfa.Result.Value -> "α1 %.2f".format(java.util.Locale.US, r.alpha1)
+                is LiveDfa.Result.WarmingUp -> "α1 in %d:%02d".format(r.secondsLeft / 60, r.secondsLeft % 60)
+                is LiveDfa.Result.TooFewBeats -> "α1: too few beats"
+                is LiveDfa.Result.TooManyArtifacts -> "α1: artifacts %d %%".format(Math.round(r.artifactPct))
+            }
+            "Strap: $state$hr\n$dfa\nUsed by: ${s.holderNames.joinToString().ifEmpty { "–" }}"
+        }
     }
 
     private fun refresh() {

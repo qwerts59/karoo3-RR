@@ -19,6 +19,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
+import android.os.SystemClock
 import android.util.Log
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArraySet
@@ -91,6 +92,12 @@ class HrStrap(context: Context) {
     private val main = Handler(Looper.getMainLooper())
     private val listeners = CopyOnWriteArraySet<Listener>()
     private val holders = HashSet<String>()
+    /**
+     * Značka jen pro odložené pokusy (opakované připojení, konec hledání). [stop] smí rušit jen je – dřív rušil všechny
+     * zprávy hlavního vlákna, a tím i čekající [acquire]: stránka, kterou Karoo zavřelo a hned otevřelo jinou (release +
+     * acquire těsně po sobě), tak pás odpojila natrvalo a pole psalo „searching for strap“ (na zařízení 2026-12-17).
+     */
+    private val timers = Any()
     private var gatt: BluetoothGatt? = null
     private var scanning: ScanCallback? = null
     private var backoffMs = 2_000L
@@ -105,13 +112,13 @@ class HrStrap(context: Context) {
     /** [who] potřebuje pás (např. „sensor“, „fit“); první držitel spustí připojení. */
     fun acquire(who: String) = main.post {
         val wasIdle = holders.isEmpty()
-        holders += who
+        synchronized(holders) { holders += who }
         if (wasIdle) start()
     }
 
     /** [who] pás už nepotřebuje; poslední držitel spojení ukončí. */
     fun release(who: String) = main.post {
-        holders -= who
+        synchronized(holders) { holders -= who }
         if (holders.isEmpty()) stop()
     }
 
@@ -125,7 +132,7 @@ class HrStrap(context: Context) {
     }
 
     private fun stop() {
-        main.removeCallbacksAndMessages(null)
+        main.removeCallbacksAndMessages(timers)
         stopScan()
         gatt?.let { runCatching { it.disconnect() }; runCatching { it.close() } }
         gatt = null
@@ -151,12 +158,12 @@ class HrStrap(context: Context) {
             ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),
             cb,
         )
-        main.postDelayed({
+        later(SCAN_TIMEOUT_MS) {
             if (scanning === cb) {
                 val first = found.entries.firstOrNull()
                 if (first != null) pick(first.key, first.value) else { stopScan(); retryLater() }
             }
-        }, SCAN_TIMEOUT_MS)
+        }
     }
 
     private fun pick(address: String, name: String?) {
@@ -185,8 +192,15 @@ class HrStrap(context: Context) {
         if (holders.isEmpty()) return
         val delay = backoffMs
         backoffMs = (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
-        main.postDelayed({ if (holders.isNotEmpty() && gatt == null && scanning == null) start() }, delay)
+        later(delay) { if (holders.isNotEmpty() && gatt == null && scanning == null) start() }
     }
+
+    private fun later(delayMs: Long, block: () -> Unit) {
+        main.postAtTime(Runnable { block() }, timers, SystemClock.uptimeMillis() + delayMs)
+    }
+
+    /** Pro obrazovku nastavení: kdo pás drží (prázdné = nikdo ho nepotřebuje, nepřipojuje se). */
+    val holderNames: List<String> get() = synchronized(holders) { holders.sorted() }
 
     private fun setConnected(value: Boolean) {
         if (connected == value) return

@@ -104,6 +104,15 @@ protocol.**
 The field names contain "rr_interval", so tools that treat heart rate data as health data can recognise and
 filter them.
 
+### Changes in 0.6.4
+
+- Fixed: the extension sometimes never connected to the strap over Bluetooth ("searching for strap", no α1, no RR in
+  the FIT file). When Karoo closed one extension page and opened another right away (ride start, page switch), the
+  pending connection request was dropped.
+- The Velometry RR app now shows the live strap state: connected or searching, heart rate from the strap, α1 or why it
+  is missing, and which parts of the extension use the strap. While the app is open it keeps the strap connected, so
+  the connection can be tested without a ride.
+
 ## Installation and use
 
 1. **Install from a phone**: open
