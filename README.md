@@ -104,6 +104,16 @@ protocol.**
 The field names contain "rr_interval", so tools that treat heart rate data as health data can recognise and
 filter them.
 
+### Changes in 0.6.5
+
+- The saved strap is first found by a Bluetooth scan and the extension connects to the device it found (a direct
+  connection by address kept failing on Karoo 3 although the scan saw the strap). If it is not seen within 12 s, a
+  direct connection is tried anyway.
+- A connection attempt that does not answer within 20 s is cancelled and retried (a hung attempt used to block all
+  further ones).
+- When the strap is not connected, the app shows the number of attempts and the last problem (e.g. "connect failed
+  (status 133)", "strap not seen in scan").
+
 ### Changes in 0.6.4
 
 - Fixed: the extension sometimes never connected to the strap over Bluetooth ("searching for strap", no α1, no RR in

@@ -88,7 +88,8 @@ class MainActivity : Activity() {
                 is LiveDfa.Result.TooFewBeats -> "α1: too few beats"
                 is LiveDfa.Result.TooManyArtifacts -> "α1: artifacts %d %%".format(Math.round(r.artifactPct))
             }
-            "Strap: $state$hr\n$dfa\nUsed by: ${s.holderNames.joinToString().ifEmpty { "–" }}"
+            val why = if (s.connected) "" else "\nAttempts: ${s.attempts}, last problem: ${s.lastProblem ?: "–"}"
+            "Strap: $state$hr$why\n$dfa\nUsed by: ${s.holderNames.joinToString().ifEmpty { "–" }}"
         }
     }
 

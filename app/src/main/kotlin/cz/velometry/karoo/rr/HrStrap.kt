@@ -86,6 +86,8 @@ class HrStrap(context: Context) {
         private const val TAG = "VelometryRR.Strap"
         private const val SCAN_TIMEOUT_MS = 30_000L
         private const val MAX_BACKOFF_MS = 30_000L
+        private const val FIND_TIMEOUT_MS = 12_000L
+        private const val CONNECT_TIMEOUT_MS = 20_000L
     }
 
     private val app = context.applicationContext
@@ -104,6 +106,11 @@ class HrStrap(context: Context) {
     @Volatile var connected = false
         private set
     @Volatile var lastHr: Int? = null
+        private set
+    /** Pro obrazovku nastavení: poslední potíž se spojením a počet pokusů o připojení. */
+    @Volatile var lastProblem: String? = null
+        private set
+    @Volatile var attempts = 0
         private set
 
     fun addListener(l: Listener) = listeners.add(l)
@@ -128,7 +135,7 @@ class HrStrap(context: Context) {
             return
         }
         val address = StrapPrefs.address(app)
-        if (address != null) connect(address) else scanAndPick()
+        if (address != null) findAndConnect(address) else scanAndPick()
     }
 
     private fun stop() {
@@ -180,12 +187,65 @@ class HrStrap(context: Context) {
         runCatching { app.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeScanner?.stopScan(cb) }
     }
 
+    /**
+     * Uložený pás nejdřív vyhledá a připojí se k nalezenému zařízení. Přímé `getRemoteDevice(adresa).connectGatt` na
+     * Karoo 3 opakovaně selhávalo, i když hledání v aplikaci pás vidělo (2026-12-17) – Android se k zařízení, které
+     * v tomto běhu nezahlédl, často nepřipojí (status 133). Když se pás do [FIND_TIMEOUT_MS] neozve, zkusí se i tak
+     * přímé připojení.
+     */
+    private fun findAndConnect(address: String) {
+        val adapter = app.getSystemService(BluetoothManager::class.java)?.adapter
+        if (adapter == null || !adapter.isEnabled) { problem("Bluetooth is off"); return retryLater() }
+        val scanner = adapter.bluetoothLeScanner ?: return connect(address)
+        val cb = object : ScanCallback() {
+            override fun onScanResult(callbackType: Int, result: ScanResult) {
+                main.post { if (scanning === this) { stopScan(); connectDevice(result.device) } }
+            }
+            override fun onScanFailed(errorCode: Int) {
+                main.post { if (scanning === this) { stopScan(); problem("scan failed ($errorCode)"); connect(address) } }
+            }
+        }
+        scanning = cb
+        runCatching {
+            scanner.startScan(
+                listOf(ScanFilter.Builder().setDeviceAddress(address).build()),
+                ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),
+                cb,
+            )
+        }.onFailure { scanning = null; problem("scan error: ${it.message}"); return connect(address) }
+        later(FIND_TIMEOUT_MS) {
+            if (scanning === cb) { stopScan(); problem("strap not seen in scan"); connect(address) }
+        }
+    }
+
     private fun connect(address: String) {
         val adapter = app.getSystemService(BluetoothManager::class.java)?.adapter
-        if (adapter == null || !adapter.isEnabled) return retryLater()
-        val device = runCatching { adapter.getRemoteDevice(address) }.getOrNull() ?: return
-        Log.i(TAG, "připojuji $address")
-        gatt = device.connectGatt(app, false, callback, BluetoothDevice.TRANSPORT_LE)
+        if (adapter == null || !adapter.isEnabled) { problem("Bluetooth is off"); return retryLater() }
+        val device = runCatching { adapter.getRemoteDevice(address) }.getOrNull()
+            ?: run { problem("invalid address"); return }
+        connectDevice(device)
+    }
+
+    private fun connectDevice(device: BluetoothDevice) {
+        attempts++
+        Log.i(TAG, "připojuji ${device.address} (pokus $attempts)")
+        val g = runCatching { device.connectGatt(app, false, callback, BluetoothDevice.TRANSPORT_LE) }.getOrNull()
+        if (g == null) { problem("connectGatt failed"); return retryLater() }
+        gatt = g
+        // pojistka: připojení, které se nikdy neozve, by jinak drželo `gatt` a další pokusy by se nespustily
+        later(CONNECT_TIMEOUT_MS) {
+            if (gatt === g && !connected) {
+                problem("connection timeout")
+                runCatching { g.disconnect() }; runCatching { g.close() }
+                gatt = null
+                retryLater()
+            }
+        }
+    }
+
+    private fun problem(what: String) {
+        Log.w(TAG, what)
+        lastProblem = what
     }
 
     private fun retryLater() {
@@ -218,7 +278,7 @@ class HrStrap(context: Context) {
                     listeners.forEach { it.onDeviceName(g.device.name) }
                     g.discoverServices()
                 } else {
-                    Log.w(TAG, "odpojeno (status $status)")
+                    problem(if (connected) "disconnected (status $status)" else "connect failed (status $status)")
                     runCatching { g.close() }
                     gatt = null
                     setConnected(false)
@@ -232,7 +292,7 @@ class HrStrap(context: Context) {
                 val ch = g.getService(HrUuids.HR_SERVICE)?.getCharacteristic(HrUuids.HR_MEASUREMENT)
                 val cccd = ch?.getDescriptor(HrUuids.CCCD)
                 if (ch == null || cccd == null) {
-                    Log.e(TAG, "zařízení nemá službu Heart Rate")
+                    problem("no Heart Rate service on the device")
                     g.disconnect()
                     return@post
                 }
@@ -244,7 +304,7 @@ class HrStrap(context: Context) {
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
             main.post {
                 if (d.uuid != HrUuids.CCCD) return@post
-                if (status != BluetoothGatt.GATT_SUCCESS) { g.disconnect(); return@post }
+                if (status != BluetoothGatt.GATT_SUCCESS) { problem("notifications refused (status $status)"); g.disconnect(); return@post }
                 setConnected(true)
                 // operace GATT jdou po jedné – baterie až po zapnutí oznámení
                 g.getService(HrUuids.BATTERY_SERVICE)?.getCharacteristic(HrUuids.BATTERY_LEVEL)?.let { g.readCharacteristic(it) }
